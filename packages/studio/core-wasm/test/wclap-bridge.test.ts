@@ -17,7 +17,7 @@ import {gunzipSync} from "node:zlib"
 import {UUID} from "@opendaw/lib-std"
 import {WclapBundle, WclapBundleFile, WclapParamInfo, WclapStatus} from "@opendaw/studio-adapters"
 import {WclapBridges, WclapHostCallbacks} from "../src/wclap/wclap-bridge"
-import {createWclapDescriber} from "../src/wclap/wclap-describer"
+import {createWclapDescriber, createWclapRehearser} from "../src/wclap/wclap-describer"
 
 const BASICS = path.resolve(__dirname, "assets", "basics.wclap.tar.gz")
 // audio-ports.c, one plugin per layout, silent unless given exactly what it declared: out<ports>x<channels> writes
@@ -403,6 +403,26 @@ describe("wclap bridge", () => {
         const plugins = await describe("basics")
         expect(plugins).toHaveLength(6)
         expect(plugins.find(({clapId}) => clapId === REVERB)?.vendor.length).toBeGreaterThan(0)
+    })
+
+    it("tries a build with a state without an engine: its parameters, and whether it took the state", async () => {
+        const rehearse = createWclapRehearser(() => Promise.resolve(basics))
+        const host = createHost()
+        const handle = load(host)
+        await ready(host, handle)
+        host.bridges.saveState(UUID.toString(new Uint8Array(16).map((_, index) => index + 1) as UUID.Bytes))
+        const state = host.states.at(-1) ?? new Uint8Array(0)
+        expect(state.length).toBeGreaterThan(0)
+        const tried = await rehearse("basics", REVERB, state)
+        expect(tried.params.map(({id}) => id)).toEqual(host.params.map(({id}) => id))
+        expect(tried.stateRefused).toBe(false)
+        expect(tried.saved).toEqual(state)
+        expect((await rehearse("basics", REVERB, new Uint8Array(0))).stateRefused).toBe(false)
+        await expect(rehearse("basics", "no.such.plugin", state)).rejects.toThrow(/not in bundle/)
+        const strict: ReadonlyArray<[WclapBundle, string]> = [[wetChorusBundle, WET_CHORUS], [xenonBundle, XENON], [glitchfestBundle, GLITCHFEST]]
+        const refusing = await Promise.all(strict.map(async ([bundle, clapId]) =>
+            (await createWclapRehearser(() => Promise.resolve(bundle))("x", clapId, new Uint8Array([1, 2, 3]))).stateRefused))
+        expect(refusing).toEqual([true, true, true])
     })
 
     it("renders sub-quantum chunks", async () => {

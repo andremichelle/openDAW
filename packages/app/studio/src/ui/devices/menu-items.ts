@@ -28,6 +28,7 @@ import {PresetEffectKind} from "@/ui/browse/PresetService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+import {DeviceUpdates} from "@/service/DeviceUpdates"
 import {CommunityConnection} from "@/community/CommunityConnection"
 
 export namespace MenuItems {
@@ -91,6 +92,7 @@ export namespace MenuItems {
             MenuItem.default({label: "Replace…", hidden: !DeviceSlot.canReplaceInstrument(deviceHost)})
                 .setTriggerProcedure(() => DeviceDialog.open(service, {type: "replace-instrument", host: deviceHost}))
         )
+        deviceHost.inputAdapter.ifSome(({box}) => DeviceUpdates.populateMenu(parent, service, box))
         if (deviceHost instanceof InstrumentCompositeCellBoxAdapter) {
             populatePresetSubmenu(parent, service, deviceHost, {kind: "instrument-context"})
             parent.addMenuItem(copyAudioUnit(audioUnit, {separatorBefore: true}))
@@ -208,6 +210,7 @@ export namespace MenuItems {
                     })
                 })
         )
+        DeviceUpdates.populateMenu(parent, service, device.box)
         populatePresetSubmenu(parent, service, host, {kind: "effect-context", device})
         parent.addMenuItem(
             copyAudioUnit(host.audioUnitBoxAdapter(), {separatorBefore: true}),

@@ -66,7 +66,7 @@ describe("PluginTravel in a live room", () => {
         const schemas = await PluginTravel.load(refOf("acme.room.peer"))
         expect(requested).toEqual(["acme.room.peer"])
         expect(asked).toEqual([])
-        expect(schemas.unwrap("schemas").map(({class: {name}}) => name)).toEqual(["acme.room.peer:DeviceBox"])
+        expect(schemas.unwrap("schemas").map(({class: {name}}) => name)).toEqual([`acme.room.peer:DeviceBox:${await PluginPackages.buildOf(effectPlugin("acme.room.peer"))}`])
         expect(PluginPackages.byId("acme.room.peer").nonEmpty()).toBe(true)
         expect(files.has(`${PluginStorage.Folder}/acme.room.peer${PluginStorage.Extension}`)).toBe(true)
     })
@@ -85,8 +85,39 @@ describe("PluginTravel in a live room", () => {
 
     it("finds a kept plugin by the asset id peers ask for", async () => {
         await PluginStorage.install(effectPlugin("acme.room.served"))
-        const id = await PluginTravel.idOfAsset(await PluginTravel.assetIdOf("acme.room.served"))
-        expect(id.unwrap("id")).toBe("acme.room.served")
-        expect((await PluginTravel.idOfAsset(await PluginTravel.assetIdOf("acme.room.unknown"))).isEmpty()).toBe(true)
+        const build = await PluginPackages.buildOf(effectPlugin("acme.room.served"))
+        const version = {id: "acme.room.served", build}
+        const assetOf = async (key: string) => PluginTravel.versionOfAsset(await PluginTravel.assetIdOf(key))
+        expect((await assetOf("acme.room.served")).unwrap("by id")).toEqual(version)
+        expect((await assetOf(`acme.room.served:${build}`)).unwrap("by build")).toEqual(version)
+        expect((await assetOf("acme.room.unknown")).isEmpty()).toBe(true)
+    })
+
+    it("fetches exactly the version a box names and refuses another one", async () => {
+        const wanted = effectPlugin("acme.room.exact", "1.0.0")
+        const build = await PluginPackages.buildOf(wanted)
+        const ref = {...refOf("acme.room.exact"), boxType: `acme.room.exact:DeviceBox:${build}`}
+        PluginTravel.installRemote(async () => effectPlugin("acme.room.exact", "2.0.0"))
+        expect((await PluginTravel.load(ref)).isEmpty()).toBe(true)
+        PluginTravel.installRemote(async () => wanted)
+        expect((await PluginTravel.load(ref)).unwrap("schemas")[0].class.name).toBe(ref.boxType)
+    })
+
+    it("takes an older version of an installed plugin from the Community, a plugin that is not installed is not fetched", async () => {
+        const older = effectPlugin("acme.community", "1.0.0")
+        const build = await PluginPackages.buildOf(older)
+        const requested: Array<string> = []
+        PluginTravel.installCommunity(async id => {
+            requested.push(id)
+            return older
+        })
+        const ref = {...refOf("acme.community"), boxType: `acme.community:DeviceBox:${build}`}
+        expect((await PluginTravel.load(ref)).isEmpty()).toBe(true)
+        expect(requested).toEqual([])
+        await PluginStorage.install(effectPlugin("acme.community", "2.0.0"))
+        expect((await PluginTravel.load(ref)).nonEmpty()).toBe(true)
+        expect(requested).toEqual([build])
+        expect(PluginPackages.byId("acme.community").unwrap("newest").manifest.version).toBe("2.0.0")
+        PluginTravel.installCommunity(undefined)
     })
 })

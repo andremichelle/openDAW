@@ -52,6 +52,8 @@ import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
+import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {DeviceUpdates} from "@/service/DeviceUpdates"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
 import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
@@ -137,6 +139,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     }
     await PluginInstalls.restore()
     PluginResolver.install(PluginTravel.load)
+    PluginTravel.installCommunity(build => CommunityAPI.get().loadOdplugBuild(build))
     // a preload only, the editor loads again when it opens and reports a failure there, a project opens without it
     PluginLoader.addStep(({manifest: {id, editor}, url}) => isDefined(editor)
         && !StudioPreferences.settings.debug["plugin-editors-in-frames"] && PluginCatalogue.stock.some(stock => stock.id === id)
@@ -195,6 +198,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         cloudAuthManager, buildInfo)
     StudioShortcutManager.install(service)
     ProjectTitle.install(service.projectProfileService, document)
+    DeviceUpdates.install(service)
     if (isDefined(context.playbackStats)) {
         new BufferUnderrunDetector(context.playbackStats, service.engine)
     }

@@ -31,7 +31,8 @@ export const bufferOf = (bytes: Uint8Array): ArrayBuffer =>
 export const encodeJson = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value))
 
 // an audio effect plugin named after its id, with one device box and a module
-export const effectPlugin = (id: string, version: string = "1.0.0", extraFields: Readonly<Record<number, unknown>> = {}): ArrayBuffer => {
+export const effectPlugin = (id: string, version: string = "1.0.0", extraFields: Readonly<Record<number, unknown>> = {},
+                             boxes: ReadonlyArray<unknown> = [], files: ReadonlyArray<PackedFile> = []): ArrayBuffer => {
     const boxType = `${id}:DeviceBox`
     const manifest = {
         id, key: id, version, kind: "audio-effect", name: `Plugin ${id}`, icon: "Flask", brief: "b",
@@ -49,10 +50,11 @@ export const effectPlugin = (id: string, version: string = "1.0.0", extraFields:
                 ...extraFields
             }
         },
+        pointerRules: {accepts: ["Device", "Selection", "MetaData", "SideChain"], mandatory: false},
         tags: {type: "device", "device-type": "audio-effect"}
     }
     return bufferOf(archive([
-        {path: "plugin.json", bytes: encodeJson(manifest)}, {path: "schema.json", bytes: encodeJson([schema])},
-        {path: "dsp.wasm", bytes: new Uint8Array([0, 97, 115, 109])}
+        {path: "plugin.json", bytes: encodeJson(manifest)}, {path: "schema.json", bytes: encodeJson([schema, ...boxes])},
+        {path: "dsp.wasm", bytes: new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])}, ...files
     ]))
 }

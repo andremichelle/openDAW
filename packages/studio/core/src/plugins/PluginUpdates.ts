@@ -1,0 +1,87 @@
+import {isDefined, Option, panic, tryCatch, UUID} from "@opendaw/lib-std"
+import {Promises} from "@opendaw/lib-runtime"
+import {Box, BoxGraph, SchemaBox} from "@opendaw/lib-box"
+import {BoxIO} from "@opendaw/studio-boxes"
+import {PluginCatalogue, PluginManifest, PluginManifests, PluginMigrations, PluginReplacement} from "@opendaw/studio-adapters"
+import {Project} from "../project/Project"
+import {PluginLoader} from "./PluginLoader"
+
+// Devices move to another installed version of their plugin (plans/plugin-versions.md, section 3): tried on a copy of the whole
+// project first, then done in one edit, or not at all
+export namespace PluginUpdates {
+    const versionOf = (box: Box): Option<PluginManifest> => box instanceof SchemaBox && isDefined(box.tags.deviceType)
+        ? PluginCatalogue.byBoxType(box.name).flatMap(manifest => isDefined(manifest.build) ? Option.wrap(manifest) : Option.None) : Option.None
+
+    // the installed version of the device's plugin that new devices use, when the device has another one
+    export const newerOf = (box: Box): Option<PluginManifest> => versionOf(box).flatMap(({id, build}) =>
+        Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === id && isDefined(manifest.build) && manifest.build !== build)))
+
+    // every device of the plugin that has another version than `target`
+    export const devicesOf = (graph: BoxGraph, target: PluginManifest): ReadonlyArray<Box> => graph.boxes()
+        .filter(box => versionOf(box).mapOr(({id, build}) => id === target.id && build !== target.build, false))
+
+    // the module compiles and its migration and presets load, else the update fails before anything changes
+    const load = async (target: PluginManifest): Promise<void> => {
+        const {manifest: {name, module}, url} = await PluginLoader.load(PluginManifests.keyOf(target))
+        const response = await fetch(url(module))
+        const compiled = await Promises.tryCatch(response.arrayBuffer().then(bytes => WebAssembly.compile(bytes)))
+        if (compiled.status === "rejected") {return panic(`${name} does not load: ${compiled.error instanceof Error ? compiled.error.message : String(compiled.error)}`)}
+    }
+
+    const rehearse = async (bytes: ArrayBufferLike, uuids: ReadonlyArray<UUID.Bytes>, target: PluginManifest): Promise<void> => {
+        const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+        graph.fromArrayBuffer(bytes, false)
+        graph.beginTransaction()
+        const boxes = PluginReplacement.replace(graph, uuids.map(uuid => graph.findBox(uuid).unwrap("device")), target).map(({target}) => target)
+        graph.endTransaction()
+        await PluginMigrations.prepare(graph)
+        graph.beginTransaction()
+        PluginMigrations.migrateOnly(graph, boxes)
+        graph.endTransaction()
+    }
+
+    // inside a transaction, after `rehearse` answered for the same state
+    const replace = (graph: BoxGraph<BoxIO.TypeMap>, uuids: ReadonlyArray<UUID.Bytes>, target: PluginManifest)
+        : ReadonlyArray<PluginReplacement.Replaced> => {
+        const replaced = PluginReplacement.replace(graph, uuids.map(uuid => graph.findBox(uuid).unwrap("device")), target)
+        PluginMigrations.migrateOnly(graph, replaced.map(({target}) => target))
+        return replaced
+    }
+
+    // one undo step, rejects with the reason and leaves the project as it was. An edit in between starts it over
+    export const run = async (project: Project, devices: ReadonlyArray<Box>, target: PluginManifest)
+        : Promise<ReadonlyArray<PluginReplacement.Replaced>> => {
+        const {boxGraph, editing, selection} = project
+        await load(target)
+        const uuids = devices.filter(box => box.isAttached()).map(({address: {uuid}}) => uuid)
+        const state = {changed: false}
+        const watching = boxGraph.subscribeToAllUpdates({onUpdate: () => {state.changed = true}})
+        const rehearsed = await Promises.tryCatch(rehearse(boxGraph.toArrayBuffer(), uuids, target))
+        watching.terminate()
+        if (state.changed) {return run(project, devices, target)}
+        if (rehearsed.status === "rejected") {throw rehearsed.error}
+        const attempt = tryCatch(() => editing.modify(() => {
+            const selected = selection.selected().filter(({box}) => devices.includes(box))
+            selection.deselect(...selected)
+            const replaced = replace(boxGraph, uuids, target)
+            selection.select(...replaced.filter(({source}) => selected.some(({box}) => box === source)).map(({target}) => target))
+            return replaced
+        }))
+        if (attempt.status === "failure") {throw attempt.error}
+        return attempt.value.unwrap("replaced")
+    }
+
+    // a graph nobody has open yet: outside every history
+    export const runOffline = async (graph: BoxGraph<BoxIO.TypeMap>, devices: ReadonlyArray<Box>, target: PluginManifest): Promise<void> => {
+        await load(target)
+        const uuids = devices.map(({address: {uuid}}) => uuid)
+        await rehearse(graph.toArrayBuffer(), uuids, target)
+        graph.beginTransaction()
+        const attempt = tryCatch(() => replace(graph, uuids, target))
+        if (attempt.status === "failure") {
+            graph.abortTransaction()
+            throw attempt.error
+        }
+        graph.endTransaction()
+    }
+}

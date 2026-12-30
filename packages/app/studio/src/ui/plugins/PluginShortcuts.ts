@@ -55,9 +55,20 @@ export namespace PluginShortcuts {
     export const nameOf = (key: string): Option<string> =>
         Option.wrap(PluginCatalogue.added.find(({id}) => addedKey(id) === key)).map(({name}) => name)
 
+    // an older version a project uses has the keys the user rebound for the newest one
+    const olderContext = ({id, shortcuts}: PluginManifest): Option<Context> => {
+        if (!isDefined(shortcuts)) {return Option.None}
+        const context = contextOf(factoryOf(shortcuts))
+        Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === id)).flatMap(addedContext)
+            .ifSome(({workingDefinition}) => Object.entries(workingDefinition)
+                .filter(([key]) => Object.hasOwn(context.workingDefinition, key))
+                .forEach(([key, {shortcut}]) => context.workingDefinition[key].shortcut.overrideWith(shortcut)))
+        return Option.wrap(context)
+    }
+
     // the working shortcuts of the plugin realizing `boxType`
     export const of = (boxType: string): Option<ShortcutDefinitions> => PluginCatalogue.byBoxType(boxType)
-        .flatMap(manifest => PluginCatalogue.added.includes(manifest)
-            ? addedContext(manifest) : Option.wrap(stockContexts()[manifest.key.toLowerCase()]))
+        .flatMap(manifest => PluginCatalogue.added.includes(manifest) ? addedContext(manifest)
+            : isDefined(manifest.build) ? olderContext(manifest) : Option.wrap(stockContexts()[manifest.key.toLowerCase()]))
         .map(({workingDefinition}) => workingDefinition)
 }

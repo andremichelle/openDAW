@@ -114,6 +114,7 @@ A drawn sequence of up to 64 steps.
   changing the count keeps the grid and only changes how long the pattern takes to come round
 - **Smooth** is the fraction of a step spent gliding from the previous one, so 0 steps hard and 1 ramps the
   whole way
+- **Random** draws new steps, **<** and **>** rotate the pattern, **Clear** empties it
 - **Mode** folds the step order: Forward, Backward, Ping-Pong, Alternate or Random
 
 Random picks a step at random for every position, so a step can repeat within a cycle and another can be left out.
@@ -130,6 +131,7 @@ Noise on a rate grid, drawn from the **Seed** rather than a running generator, s
 the same sequence and an offline render matches what you heard. **Reseed** picks a new one.
 
 - **Loop** repeats the sequence after that many steps. At 0 it never repeats
+- **Focus** gathers the random values around **Bias**. At 0 they spread evenly, turned up fully every value is the Bias
 - **Levels** quantises the output to that many values. At 0 and 1 it stays continuous
 - **Smooth** glides between steps, exactly as on the Steps modulator
 

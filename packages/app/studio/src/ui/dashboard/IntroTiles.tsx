@@ -51,7 +51,7 @@ const communityTiles: ReadonlyArray<Tile> = [
         title: "Create Plugins with AI",
         text: "Describe an effect or instrument to an AI coding agent and play it in openDAW. No coding "
             + "skills needed.",
-        target: {type: "route", path: "/manuals/create-webclap-with-ai"}
+        target: {type: "route", path: "/manuals/custom-plugins"}
     }
 ]
 

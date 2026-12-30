@@ -22,6 +22,8 @@ Hold a black key together with a white key to change the chord:
 - **G#** plays the chord as sus4
 - **A#** plays the next inversion
 
+While **F#** or **G#** is held, **C#** and **D#** have no effect. **F#** wins over **G#**.
+
 A black key can be pressed before or after the white key. Pressed while the chord sounds, only the notes that change are sent: the added 7th starts on its own and the rest of the chord keeps sounding. Releasing the black key ends only that note. A black key alone plays nothing.
 
 When several white keys are held, the last one pressed plays. Releasing it goes back to the one still held.
@@ -39,8 +41,8 @@ Example uses:
 ## 1. Parameters
 
 - **Root**: The root key, **C to B**.
-- **Scale**: The scale, for example Major, Natural Minor or Dorian. Pentatonic and blues scales play the chords of their parent scale.
-- **Follow**: Uses the key of the project's key track at the note's position instead of Root and Scale. Without key track events it uses the project key set in the header. Root and Scale are disabled while it is on.
+- **Scale**: The scale, for example Major, Natural Minor or Dorian. Pentatonic and blues scales play the chords of their parent scale, except that Blues plays steps 1, 4 and 5 as dominant 7th chords.
+- **Follow**: Uses the key of the project's key track at the note's position instead of Root and Scale. Without key track events it uses the project key set in the header. Root and Scale are disabled while it is on, as it is on a new device.
 - **Voice Leading**: Plays each chord in the inversion closest to the previous one, so the notes move as little as possible between chords. Holding **A#** overrides it and plays the next inversion.
 
 ---

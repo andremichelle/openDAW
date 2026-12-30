@@ -26,7 +26,7 @@ export namespace OdplugUpdates {
 
     export const labelOf = ({entry: {version}, installed}: Outdated): string => installed.match({
         none: () => version,
-        some: current => current === version ? `${version} (new file)` : `${current} → ${version}`
+        some: current => current === version ? `${version}, new file` : `${current} → ${version}`
     })
 
     // a build of one's own that is ahead of the shared one is not outdated

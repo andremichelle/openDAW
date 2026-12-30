@@ -1,4 +1,5 @@
 import * as z from "zod"
+import {UpdateNotes} from "@/service/UpdateNotes"
 
 // The folder tree published to assets.opendaw.studio/wclaps/index.json, same contract as SoundfontIndex
 export type WclapIndexPlugin = {
@@ -10,7 +11,7 @@ export type WclapIndexPlugin = {
     readonly features: ReadonlyArray<string>
 }
 
-export type WclapIndexEntry = {
+export type WclapIndexEntry = UpdateNotes & {
     readonly uuid: string
     readonly name: string
     readonly size: number
@@ -22,6 +23,8 @@ export type WclapIndexEntry = {
     readonly plugins: ReadonlyArray<WclapIndexPlugin>
     // the ids of the older builds this one replaced
     readonly supersedes: ReadonlyArray<string>
+    // what the author says changed
+    readonly changes: string
     // not offered any more (an odPlug took its place), projects using it still load it
     readonly hidden: boolean
 }
@@ -56,6 +59,8 @@ export namespace WclapIndex {
         license: z.string(),
         plugins: z.array(Plugin),
         supersedes: z.array(z.string()).default([]),
+        changes: z.string().default(""),
+        ...UpdateNotes.Fields,
         hidden: z.boolean().default(false)
     })
 

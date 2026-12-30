@@ -37,6 +37,8 @@ Every layer shows, from left to right:
 
 Drag a layer by its number to reorder it.
 
+**Show All Layers** in the device header opens an overview of all layers with their devices.
+
 ---
 
 ## 2. Layer Controls
@@ -49,7 +51,11 @@ Each layer has its own small channel strip, matching a track header:
 
 **Mute (M)** — silences this layer's contribution to the wet sum. The other layers are untouched.
 
-**Solo (S)** — plays only the soloed layer and silences every other layer, exactly like the mixer's solo. Solo more than one to hear several at once.
+**Solo (S)** — plays only the soloed layer and silences every other layer, exactly like the mixer's solo. Shift-click to solo more than one.
+
+**Send** (the play button) — lets the signal into the layer. Turned off, the layer gets no new signal while its delay and reverb tails ring out. Click to switch it, hold it to switch it only while you press. It can be automated and is on by default.
+
+**×** — deletes the layer with its devices.
 
 ---
 
@@ -57,7 +63,7 @@ Each layer has its own small channel strip, matching a track header:
 
 The **Add Effect** button below the list opens a menu of audio effects. Picking one creates a **new layer** holding just that effect.
 
-You can also move existing effects into layers by drag and drop (see section 7).
+You can also move existing effects into layers by drag and drop (see section 7), or put an effect of a chain into a new composite with **Wrap into Composite** in its menu.
 
 ---
 

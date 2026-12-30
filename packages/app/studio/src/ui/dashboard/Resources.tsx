@@ -8,7 +8,6 @@ import {TemplateBrowser} from "@/project/TemplateBrowser"
 import {Dialogs} from "@/ui/components/dialogs"
 import {SampleBrowser} from "@/ui/browse/SampleBrowser"
 import {SoundfontBrowser} from "@/ui/browse/SoundfontBrowser"
-import {WclapBrowser} from "@/ui/browse/WclapBrowser"
 import {PluginBrowser} from "@/ui/browse/PluginBrowser"
 import {StudioService} from "@/service/StudioService"
 import {RadioGroup} from "@opendaw/plugin-ui"
@@ -16,15 +15,12 @@ import {Colors} from "@opendaw/studio-enums"
 import {DemoProjectsList} from "@/ui/dashboard/DemoProjectsList"
 import {TutorialsList} from "@/ui/dashboard/TutorialsList"
 import {UpdateBubble} from "@/ui/dashboard/UpdateBubble"
-import {WclapUpdates} from "@/service/WclapUpdates"
-import {WclapUpdateDialog} from "@/ui/WclapUpdateDialog"
-import {OdplugUpdates} from "@/service/OdplugUpdates"
-import {OdplugUpdateDialog} from "@/ui/OdplugUpdateDialog"
+import {PluginUpdateDialog} from "@/ui/PluginUpdateDialog"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 
 const className = Html.adoptStyleSheet(css, "Resources")
 
-const enum Scope { Projects, Templates, Tutorials, Demos, Samples, Soundfonts, WebClap, Plugins }
+const enum Scope { Projects, Templates, Tutorials, Demos, Samples, Soundfonts, Plugins }
 
 type Construct = {
     lifecycle: Lifecycle
@@ -47,19 +43,11 @@ export const Resources = ({lifecycle, service}: Construct) => {
                             {value: Scope.Demos, element: (<h3>Demos</h3>)},
                             {value: Scope.Samples, element: (<h3>Samples</h3>)},
                             {value: Scope.Soundfonts, element: (<h3>Soundfonts</h3>)},
-                            {value: Scope.WebClap, element: (
-                                <h3 className="updatable">WebCLAP<UpdateBubble
-                                    lifecycle={lifecycle}
-                                    find={() => WclapUpdates.find().then(outdated =>
-                                        Array.from(new Set(outdated.map(({successor}) => successor.name))).toSorted())}
-                                    open={() => WclapUpdateDialog.open(service)}/></h3>
-                                )},
                             {value: Scope.Plugins, element: (
-                                <h3 className="updatable">odPlug<UpdateBubble
+                                <h3>Plugins<UpdateBubble
                                     lifecycle={lifecycle}
-                                    find={() => OdplugUpdates.find().then(outdated =>
-                                        outdated.map(update => `${update.entry.name} ${OdplugUpdates.labelOf(update)}`).toSorted())}
-                                    open={() => OdplugUpdateDialog.open()}
+                                    find={PluginUpdateDialog.find}
+                                    open={PluginUpdateDialog.open}
                                     subscribe={PluginInstalls.subscribe}/></h3>
                                 )}
                         ]}/>
@@ -141,14 +129,9 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                 <SoundfontBrowser lifecycle={scopeLifeCycle} service={service}/>
                             ))
                             break
-                        case Scope.WebClap:
-                            replaceChildren(element, (
-                                <WclapBrowser lifecycle={scopeLifeCycle} service={service}/>
-                            ))
-                            break
                         case Scope.Plugins:
                             replaceChildren(element, (
-                                <PluginBrowser lifecycle={scopeLifeCycle}/>
+                                <PluginBrowser lifecycle={scopeLifeCycle} service={service}/>
                             ))
                             break
                     }

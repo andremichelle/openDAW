@@ -146,7 +146,7 @@ Click a step to cycle its type:
 - **Tie** (line): plays nothing new, the previous note lasts through this step.
 - **Chord** (stack): plays every held note at once.
 
-Every step moves the walk on by one note, rests and ties included, so a melody stays in place when you add rests. Rest and tie steps have no values, their lanes are dimmed.
+Every step counts for the walk, rests and ties included, so a melody stays in place when you add rests. Rest and tie steps have no values, their lanes are dimmed.
 
 ### Lanes
 

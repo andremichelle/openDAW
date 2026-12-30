@@ -47,9 +47,8 @@ export namespace BoxGraphCopy {
         const graphDataLength = input.readInt()
         const graphData = new Int8Array(graphDataLength)
         input.readBytes(graphData)
-        PluginResolver.resolveOffline(graphData.buffer)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        graph.fromArrayBuffer(graphData.buffer, false)
+        graph.fromArrayBuffer(PluginResolver.resolveOffline(graphData.buffer), false)
         return graph
     }
 

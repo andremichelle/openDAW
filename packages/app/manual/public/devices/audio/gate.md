@@ -125,7 +125,7 @@ In inverse mode, the gate acts like a "ducker"—it attenuates loud signals and 
 
 ## 5. Sidechain
 
-Routes an external signal to control the gate. Click to select any track's output as the detection source.
+Routes an external signal to control the gate. Click to select the output of any track or device as the detection source, **Remove Sidechain** in the same menu takes it off.
 
 When active, the gate opens and closes based on the sidechain signal rather than the input. The input audio still passes through—only the detection is external.
 
@@ -139,7 +139,7 @@ Classic uses:
 
 ## 6. Visual Display
 
-Shows the input signal level (filled area) and the gate envelope (line). The envelope visualization helps you see when the gate is open or closed and how the attack/release shapes the gain.
+Shows the levels of the input and the output, the gate envelope, and the **Threshold** and **Return** levels as horizontal lines. The envelope visualization helps you see when the gate is open or closed and how the attack/release shapes the gain.
 
 ---
 

@@ -36,6 +36,15 @@ export namespace PluginSchemas {
         return typeof number === "number" && !Number.isNaN(number) ? number : panic(`unknown pointer type '${String(name)}'`)
     }
 
+    // the way back to the names of a schema.json
+    export const pointerNames = (value: unknown, key: string = ""): unknown => {
+        if (key === "pointerType") {return Pointers[Number(value)]}
+        if (key === "accepts" && Array.isArray(value)) {return value.map(entry => Pointers[Number(entry)])}
+        if (Array.isArray(value)) {return value.map(element => pointerNames(element))}
+        return typeof value === "object" && isNotNull(value)
+            ? Object.fromEntries(Object.entries(value).map(([entryKey, entry]) => [entryKey, pointerNames(entry, entryKey)])) : value
+    }
+
     // a schema.json names pointer types, a box schema holds their numbers (Pointers)
     export const pointerNumbers = (value: unknown, key: string = ""): unknown => {
         if (key === "pointerType") {return numberOf(value)}

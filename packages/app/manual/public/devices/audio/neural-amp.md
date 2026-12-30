@@ -10,7 +10,7 @@ AI-powered amplifier and effects modeling using [Neural Amp Modeler](https://www
 
 ## 0. Overview
 
-_Neural Amp_ uses machine learning to recreate the sound of real amplifiers, pedals, and other analog gear with remarkable accuracy. It loads NAM model files that capture the complete tonal character of the original equipment.
+_Neural Amp_ uses machine learning to recreate the sound of real amplifiers, pedals, and other analog gear with remarkable accuracy. It loads NAM model files that capture the complete tonal character of the original equipment. In the device browser it is listed as **Tone3000**.
 
 Example uses:
 
@@ -32,6 +32,8 @@ Click the T3K button to browse and load models directly from [TONE3000](https://
 3. Select the tone to send it back to your device
 
 The selected model is automatically loaded into the Neural Amp. Your TONE3000 sign-in is remembered, so switching between models of a pack later downloads them without signing in again. Make sure popups are enabled for this site.
+
+When the tone is a pack of several models, a menu and the ▲ and ▼ buttons switch between them.
 
 ### 1.2 Local Browse
 

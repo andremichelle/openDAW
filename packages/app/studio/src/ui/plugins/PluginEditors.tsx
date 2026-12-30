@@ -1,7 +1,7 @@
 import {Func, isDefined, Lifecycle, Option, Terminator} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {DeviceSchemaBox, SchemaBox} from "@opendaw/lib-box"
-import {DeviceHost, PluginAdapters, PluginCatalogue, PluginEditorContext} from "@opendaw/studio-adapters"
+import {DeviceHost, PluginAdapters, PluginCatalogue, PluginEditorContext, PluginManifest, PluginManifests} from "@opendaw/studio-adapters"
 import {PluginLoader, PluginPackages, StudioPreferences} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
@@ -41,20 +41,20 @@ export namespace PluginEditors {
         })
 
     // a plugin from outside always shows its editor in a frame
-    const controlsOf = (construct: Construct, id: string): Promise<Option<Controls>> =>
-        StudioPreferences.settings.debug["plugin-editors-in-frames"] || !PluginCatalogue.stock.some(manifest => manifest.id === id)
-            ? framedOf(construct, id)
-            : editorOf(id).then(module => module.map(({default: controls}) => controls))
+    const controlsOf = (construct: Construct, plugin: PluginManifest): Promise<Option<Controls>> =>
+        StudioPreferences.settings.debug["plugin-editors-in-frames"] || !PluginCatalogue.stock.some(manifest => manifest.id === plugin.id)
+            ? framedOf(construct, PluginManifests.keyOf(plugin))
+            : editorOf(plugin.id).then(module => module.map(({default: controls}) => controls))
 
     export const of = (construct: Construct): JsxValue => {
         const {lifecycle, service, box, deviceHost} = construct
         return PluginPackages.byBoxType(box.name).match({
             none: () => (<PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}
                                              face={{type: "generic"}}/>),
-            some: ({manifest: {id}}) => {
+            some: ({manifest}) => {
                 const attempt = lifecycle.own(new Terminator())
                 const show = (): HTMLElement => {
-                    const element: HTMLElement = LazyEditor.of(attempt, () => controlsOf(construct, id),
+                    const element: HTMLElement = LazyEditor.of(attempt, () => controlsOf(construct, manifest),
                         (controls: Option<Controls>) => (
                             <PluginDeviceEditor lifecycle={attempt} service={service} box={box} deviceHost={deviceHost}
                                                 face={controls.nonEmpty()

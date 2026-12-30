@@ -1,5 +1,5 @@
 import {isDefined, Option, panic} from "@opendaw/lib-std"
-import {PluginPresetFile, PluginPresets} from "@opendaw/studio-adapters"
+import {PluginManifests, PluginPresetFile, PluginPresets} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 
@@ -8,7 +8,9 @@ export namespace PluginPresetFiles {
     const files: Map<string, PluginPresetFile> = new Map()
 
     // a step of the PluginLoader; a plugin whose presets cannot be read still loads, without them
-    export const read = async ({manifest: {id, presets}, url}: PluginPackage): Promise<void> => {
+    export const read = async ({manifest, url}: PluginPackage): Promise<void> => {
+        const {presets} = manifest
+        const id = PluginManifests.keyOf(manifest)
         files.delete(id)
         if (!isDefined(presets)) {return}
         try {
@@ -20,5 +22,5 @@ export namespace PluginPresetFiles {
     }
 
     export const of = (boxType: string): Option<PluginPresetFile> =>
-        PluginPackages.byBoxType(boxType).flatMap(({manifest: {id}}) => Option.wrap(files.get(id)))
+        PluginPackages.byBoxType(boxType).flatMap(({manifest}) => Option.wrap(files.get(PluginManifests.keyOf(manifest))))
 }

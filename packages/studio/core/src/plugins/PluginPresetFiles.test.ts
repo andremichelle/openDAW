@@ -33,10 +33,10 @@ const presets = (name: string): PackedFile =>
     ({path: "presets.json", bytes: encodeJson({presets: [{name, values: {depth: 0.25}}]})})
 
 const namesOf = (id: string): ReadonlyArray<string> =>
-    PluginPresetFiles.of(`${id}:DeviceBox`).mapOr(file => file.presets.map(({name}) => name), [])
+    PluginPresetFiles.of(PluginPackages.byId(id).unwrap(id).manifest.boxType).mapOr(file => file.presets.map(({name}) => name), [])
 
 describe("PluginPresetFiles", () => {
-    it("has the presets once the plugin is loaded, and those of a newer file after it", async () => {
+    it("has the presets once the plugin is loaded, every version its own", async () => {
         await PluginPackages.install(plugin("acme.sounds", {presets: "presets.json"}, [presets("One")]))
         expect(namesOf("acme.sounds")).toEqual([])
         await PluginLoader.load("acme.sounds")

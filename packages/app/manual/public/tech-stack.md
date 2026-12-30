@@ -36,7 +36,7 @@ playback and inside a Web Worker for offline rendering (exports, freeze). Sample
 engine's memory, so audio data is never copied between JavaScript and the engine.
 
 * `engine` is the host module. It owns the linear memory and a shared function table.
-* Every device (instruments, audio and MIDI effects, currently 30 crates in `crates/stock-devices/`) is compiled
+* Every device (instruments, audio and MIDI effects, currently more than 50 crates in `crates/stock-devices/`) is compiled
   as its own position-independent side module and linked into the running engine at load time, so devices can
   be added without rebuilding the host.
 * `engine-env` is the small standard library the devices are written against, `abi` the contract between host
@@ -45,8 +45,6 @@ engine's memory, so audio data is never copied between JavaScript and the engine
   provide time stretching.
 * Modules are optimised with `wasm-opt`. Scriptable devices (Werkstatt, Apparat, Spielwerk) run user scripts inside
   the engine.
-
-The earlier TypeScript engine (studio-core-processors) is still shipped as a fallback.
 
 ## Libraries
 
@@ -67,18 +65,24 @@ Each in-house library has a clear, focused purpose.
 * lib-midi (MIDI utilities)
 * lib-xml (XML IO)
 * lib-dawproject (DAWproject app agnostic IO)
+* lib-wasm-worker (Workers that run WebAssembly)
 * lib-inference (Neural network inference via ONNX Runtime, e.g. stem separation)
 * studio-enums (Shared enumerations and colors)
 * studio-boxes (Predefined boxes)
 * studio-forge-boxes (Box generators)
 * studio-adapters (Adapters for audio/sample/media)
 * studio-core (Core studio domain)
-* studio-core-processors (TypeScript AudioWorklet processors)
+* studio-core-processors (AudioWorklet processors for recording, level meters and MIDI output)
 * studio-core-wasm (Rust/WebAssembly engine, worklet and offline worker glue)
 * studio-core-workers (Web Workers)
 * studio-p2p (Peer-to-peer project and sample exchange)
 * studio-scripting (Scripting runtime and the generated scripting API docs)
 * studio-icons, studio-markdown, studio-scrollbars (UI pieces shared by the studio and the manual)
+* studio-matchering (Reference mastering)
+* stock-plugins (openDAW's own devices built as plugins)
+* plugin-ui, plugin-frame (Controls and frame of plugin editors)
+* plugin-kit (Command line tool to build odPlugs)
+* plugin-docs (API reference for plugins)
 * studio-sdk (Meta package for SDK distribution)
 
 ### Dependency Table
@@ -100,12 +104,12 @@ Each in-house library has a clear, focused purpose.
 | **studio-enums**           | std                                             |
 | **studio-boxes**           | std, box, enums                                 |
 | **studio-forge-boxes**     | std, runtime, box, dsp, enums                   |
-| **studio-adapters**        | std, runtime, box, dsp, fusion, boxes, enums    |
-| **studio-core**            | std, runtime, box, dom, dsp, fusion, dawproject, adapters, boxes, enums |
+| **studio-adapters**        | std, runtime, box, dsp, midi, fusion, boxes, enums |
+| **studio-core**            | std, runtime, box, dom, dsp, midi, xml, fusion, dawproject, adapters, boxes, enums |
 | **studio-core-processors** | std, runtime, box, dsp, adapters, boxes, enums  |
 | **studio-core-workers**    | std, runtime, box, dsp, adapters, boxes, enums  |
 | **studio-scripting**       | std, runtime, box, dsp, adapters, boxes, enums  |
-| **studio-core-wasm**       | std, runtime, box, dsp, fusion, adapters, boxes, core |
+| **studio-core-wasm**       | std, runtime, box, dsp, fusion, wasm-worker, adapters, boxes, core |
 | **studio-p2p**             | std, runtime, dsp, adapters                     |
 | **studio-icons**           | std, dom, jsx, enums                            |
 | **studio-markdown**        | std, dom, jsx, runtime, enums, icons            |
@@ -121,7 +125,7 @@ Each in-house library has a clear, focused purpose.
 * [dropbox](https://www.npmjs.com/package/dropbox) (Cloud storage integration)
 * [yjs](https://yjs.dev) + y-websocket (Real-time collaboration)
 * [zod](https://zod.dev) (Schema validation)
-* [soundfont2](https://www.npmjs.com/package/soundfont2) (Soundfont parsing)
+* [spessasynth_core](https://www.npmjs.com/package/spessasynth_core) (Soundfont parsing)
 * [@ffmpeg/ffmpeg](https://ffmpegwasm.netlify.app) (Audio/Video processing)
 * [onnxruntime-web](https://onnxruntime.ai) (Neural network inference)
 * [@opendaw/nam-wasm](https://www.npmjs.com/package/@opendaw/nam-wasm) (Neural Amp Modeler for the Tone3000 device)

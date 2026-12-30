@@ -33,7 +33,8 @@ const nameWclaps = async (report: StorageScan.Report): Promise<StorageScan.Repor
 const Consequence = "This cannot be undone. With the cloud backup on, it is removed there on the next sync too."
 
 const KindLabels: Record<StorageScan.AssetKind | StorageScan.ItemKind, string> = {
-    "sample": "Sample", "soundfont": "Soundfont", "wclap": "WebCLAP", "project": "Project", "template": "Template",
+    "sample": "Sample", "soundfont": "Soundfont", "wclap": "WebCLAP", "odplug": "odPlug",
+    "project": "Project", "before-update": "Before Update", "template": "Template",
     "preset": "Preset", "script": "Script", "model": "Model", "nam-pack": "NAM Pack"
 }
 

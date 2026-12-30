@@ -33,7 +33,7 @@ Controls that attract velocities toward a target value.
 Sets the target location for the magnet. Adjustable **0–100%** left→right, mapped to MIDI **0–127**.
 
 ### 1.2.2 Strength
-- Determines the pull toward **Position**, represented by the line intersecting the magnet dot in the velocity window.
+- Determines the pull toward **Position**. The line through the magnet dot in the velocity window shows the range of velocities that is left, it gets shorter as Strength rises.
 - **0%** = no change to programmed velocities.  
 - **100%** = velocities are overridden to the magnet’s position.  
 - Intermediate values pull proportionally toward the target.
@@ -45,7 +45,7 @@ Controls that introduce randomized, human-like variation.
 Depth of randomization **0–100%** (higher = more per‑note variation around the processed value).
 
 ### 1.3.2 Seed
-Random generator seed.
+Random generator seed, **0 to 65535**. The same seed plays the same variation every time.
 
 ## 1.4 Offset {icon:Add}
 Applies a fixed velocity shift **after** magnetization and before clamping.
@@ -69,7 +69,7 @@ The effect applies changes in this order:
 
 ## 2.2 Units
 - Processed velocities are clamped **internally as float**
-- UI controls: shown as **0-100%**
+- UI controls: shown as **0-100%**, Offset as **-100% to +100%**
 - MIDI output: Emitted as 0-127
 
 **Example mapping**

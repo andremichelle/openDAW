@@ -37,9 +37,11 @@ The circular drop zone holds the IR sample.
 
 - **Drop** a sample from the browser (or a file) onto the zone
 - **Click** the zone to browse for a sample
-- **Right-click** for further options
+- **Right-click** for further options, such as **Record Sample...** to record a response or to remove the sample
 
 The name of the loaded sample appears below the zone. Without a sample the device passes the dry signal only. If the referenced sample cannot be loaded (missing or failed download), the zone turns orange and the device stays dry.
+
+The duration of the response is shown on the device. It reads **Truncated** when the sample is longer than the device can use.
 
 The device menu (⋮) has an **Impulse Responses** entry listing the free, openly licensed collection from the openDAW cloud. The same list appears when right-clicking the drop zone. Pick one to load it, the currently loaded response is marked with a check.
 

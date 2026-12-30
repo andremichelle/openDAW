@@ -3,7 +3,7 @@ import {StorageScan} from "@opendaw/studio-core"
 import {StorageReport} from "./StorageReport"
 
 const asset = (id: string, usedBy: ReadonlyArray<StorageScan.ItemRef>): StorageScan.Asset => ({
-    kind: "sample", id, name: id, size: 10, path: `samples/v2/${id}`, origin: null, clapIds: [], usedBy, storedAt: 0
+    kind: "sample", id, name: id, size: 10, path: `samples/v2/${id}`, origin: null, clapIds: [], usedBy, storedAt: 0, installed: false
 })
 
 const item = (kind: StorageScan.ItemKind, id: string, size: number): StorageScan.Item => ({

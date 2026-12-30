@@ -15,6 +15,7 @@ Devices that add delay include:
 - Maximizer and Compressor with look-ahead
 - Autotune
 - Fold
+- Corrode
 - Werkstatt and Apparat scripts that declare `// @latency`
 - WebCLAP plugins that report a latency
 

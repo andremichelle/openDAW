@@ -17,6 +17,8 @@ A plugin is always a guest in a DAW, and many guests keep their own house rules.
 ## Web plugins are the better path
 WebCLAP is much closer to what we want, because it runs in the browser and needs no native host. The fundamental challenges remain the same, but the direction is right. We would rather show what a really good web DAW can do and give plugin developers a reason to release WebCLAP versions of their instruments and effects. The plugin landscape is changing quickly, and we prefer to help shape where it goes instead of chasing where it has been.
 
+openDAW also has a plugin format of its own, odPlug. Its plugins work like the built-in devices. [Custom Plugins](/manuals/custom-plugins) explains both formats.
+
 ![WebCLAP](webclap.svg)
 
 ## openDAW is open source

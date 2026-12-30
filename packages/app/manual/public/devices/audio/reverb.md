@@ -61,13 +61,13 @@ Higher damping values create warmer, more natural-sounding decay.
 
 ## 4. Dry
 
-Level of the original unprocessed signal. Range: -72 dB to 0 dB.
+Level of the original unprocessed signal. Range: -∞ to 0 dB.
 
 ---
 
 ## 5. Wet
 
-Level of the reverb signal. Range: -72 dB to 0 dB.
+Level of the reverb signal. Range: -∞ to 0 dB.
 
 For send/return configurations, set Dry to minimum and adjust Wet to taste.
 

@@ -13,7 +13,7 @@ building web apps and web audio tools. That foundation is what makes the differe
 With these guardrails in place, AI writes the code we would have written ourselves, only much faster. It also lets us
 tackle features that would have been out of reach for a small team, because they lie outside our own expertise. All
 code is developed test-driven, so every feature has to prove itself before it lands. Today openDAW is covered by more
-than 3,000 automated tests, around 2,100 for the TypeScript code and around 1,000 for the Rust audio engine.
+than 7,000 automated tests, around 5,000 for the TypeScript code and around 2,000 for the Rust audio engine.
 
 The best evidence that this works: for two years now, we have not needed any major refactoring to expand the feature
 set. openDAW keeps scaling with new requirements and features, and the codebase still looks like it was written by one
@@ -41,7 +41,12 @@ releases) to help you work with your own material.
 
 openDAW is open. The scriptable devices and the built-in script editor let anyone write their own instruments, effects
 and MIDI processors. We are pleased to see that coding AIs are lowering the threshold here. People who have never
-written a line of code can now create their own special devices, tailored exactly to the music they want to make.
+written a line of code can now create their own special devices, tailored exactly to the music they want to make. [Custom Plugins](/manuals/custom-plugins) shows how.
+
+### Connect an agent to your project
+
+An AI agent can also work in the project you have open: restructure it, repeat an edit on every track or answer questions
+about it. See [Connect AI Agent](/manuals/connect-ai-agent).
 
 ### Generative AI is your choice
 
