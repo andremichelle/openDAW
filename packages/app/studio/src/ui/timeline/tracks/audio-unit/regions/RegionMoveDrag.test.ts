@@ -8,7 +8,7 @@ const at = (clientX: number, clientY: number): Dragging.Event =>
 
 const setup = (copy = false) => {
     const process = {update: vi.fn(), approve: vi.fn(), cancel: vi.fn(), finally: vi.fn()}
-    const spies = {showCursor: vi.fn(), begin: vi.fn(), click: vi.fn(), finish: vi.fn()}
+    const spies = {showCursor: vi.fn(), rest: vi.fn(), begin: vi.fn(), click: vi.fn(), finish: vi.fn()}
     const carried = {
         over: vi.fn(({clientX}: Client) => clientX < 50), away: vi.fn(), drop: vi.fn(), terminate: vi.fn()
     }
@@ -59,10 +59,11 @@ describe("RegionMoveDrag", () => {
         expect(showCursor).toHaveBeenLastCalledWith("auto")
     })
     it("changes nothing when released outside the timeline", () => {
-        const {drag, process, showCursor, begin, finish, release} = setup()
+        const {drag, process, showCursor, rest, begin, finish, release} = setup()
         drag.update(at(80, 600))
         expect(showCursor).toHaveBeenLastCalledWith("not-allowed")
-        expect(process.update).toHaveBeenLastCalledWith(expect.objectContaining({clientX: 100, clientY: 100}))
+        expect(rest).toHaveBeenCalledOnce()
+        expect(process.update).not.toHaveBeenCalled()
         release()
         expect(process.approve).not.toHaveBeenCalled()
         expect(process.cancel).toHaveBeenCalledOnce()
