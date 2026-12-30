@@ -15,7 +15,7 @@ type Construct = {
     subscribe?: (observer: Observer<void>) => Subscription
 }
 
-// a bubble above a tab of the dashboard while something in it has an update, a click opens the update dialog
+// a bubble beside a tab of the dashboard while something in it has an update, a click opens the update dialog
 export const UpdateBubble = ({lifecycle, find, open, subscribe}: Construct) => {
     // a check that ends after the dashboard is gone is dropped
     const vitals = lifecycle.own(new VitalSigns())

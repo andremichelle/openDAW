@@ -3,14 +3,14 @@ import {WclapStorage} from "@opendaw/studio-core"
 import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {WclapIndexEntry} from "@/opendaw-api/WclapIndex"
 
-// Stored WebCLAP builds the catalogue has replaced by one this device does not have yet
+// Stored WebCLAP builds the catalogue has replaced by one this device does not have yet, without plugins it hides
 export namespace WclapUpdates {
     export type Outdated = { readonly id: string, readonly successor: WclapIndexEntry }
 
     // a replaced build leaves the index, the newer entry keeps its id (and every older one) in supersedes
     export const find = async (): Promise<ReadonlyArray<Outdated>> => {
         const [stored, published] = await Promise.all([WclapStorage.list(), WclapCatalog.get().all()])
-        return published.filter(({uuid}) => !stored.includes(uuid)).flatMap(successor => {
+        return published.filter(({uuid, hidden}) => !hidden && !stored.includes(uuid)).flatMap(successor => {
             const id = successor.supersedes.find(id => stored.includes(id))
             return isDefined(id) ? [{id, successor}] : []
         })

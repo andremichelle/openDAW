@@ -81,4 +81,10 @@ describe("PluginListing", () => {
         stored(Older, Newer)
         expect(await WclapUpdates.find()).toEqual([])
     })
+
+    it("offers no newer build of a plugin the catalogue hides", async () => {
+        vi.spyOn(WclapStorage, "list").mockResolvedValue([Older])
+        vi.spyOn(WclapCatalog.get(), "all").mockResolvedValue([{...wclap, hidden: true}])
+        expect(await WclapUpdates.find()).toEqual([])
+    })
 })

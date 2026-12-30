@@ -25,7 +25,7 @@ export namespace PluginUpdateDialog {
                 install: (progress, signal) => PluginInstalls.fetchAndInstall(update.entry, progress, signal)
             })),
             ...wclaps.map(({successor}): Update => ({
-                name: successor.name, label: "new version",
+                name: successor.name, label: "new file",
                 install: (progress, signal) => WclapUpdates.fetch(successor, progress, signal)
             }))
         ].toSorted((a, b) => a.name.localeCompare(b.name))

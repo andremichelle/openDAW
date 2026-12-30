@@ -44,7 +44,7 @@ export const Resources = ({lifecycle, service}: Construct) => {
                             {value: Scope.Samples, element: (<h3>Samples</h3>)},
                             {value: Scope.Soundfonts, element: (<h3>Soundfonts</h3>)},
                             {value: Scope.Plugins, element: (
-                                <h3 className="updatable">Plugins<UpdateBubble
+                                <h3>Plugins<UpdateBubble
                                     lifecycle={lifecycle}
                                     find={PluginUpdateDialog.find}
                                     open={PluginUpdateDialog.open}
