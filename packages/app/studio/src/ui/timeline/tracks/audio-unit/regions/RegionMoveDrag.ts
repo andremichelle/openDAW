@@ -1,35 +1,38 @@
 import {Client, Procedure, Provider} from "@opendaw/lib-std"
 import {CssUtils, Dragging} from "@opendaw/lib-dom"
-import {Cursor} from "@/ui/Cursors.ts"
+import {ClickDistance} from "@/ui/timeline/ClickDistance"
 
 export namespace RegionMoveDrag {
-    const Threshold = 4 // pixels
-
     export type Construct = Readonly<{
         process: Dragging.Process
         origin: Client
         isCopy: Provider<boolean>
-        showCursor: Procedure<CssUtils.Cursor | Cursor>
+        showCursor: Procedure<CssUtils.Cursor>
     }>
 
-    const passed = (from: Client, to: Client): boolean =>
-        Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) >= Threshold
-
     export const create = ({process, origin, isCopy, showCursor}: Construct): Dragging.Process => {
-        const state = {dragging: false}
+        const state: {dragging: boolean, cursor: CssUtils.Cursor} = {dragging: false, cursor: "auto"}
+        const changeCursor = (cursor: CssUtils.Cursor): void => {
+            if (state.cursor === cursor) {return}
+            state.cursor = cursor
+            showCursor(cursor)
+        }
         return {
             update: (event: Dragging.Event) => {
                 if (!state.dragging) {
-                    if (!passed(origin, event)) {return}
+                    if (!ClickDistance.exceeded(origin, event)) {return}
                     state.dragging = true
                 }
                 process.update(event)
-                showCursor(isCopy() ? Cursor.CopyRegion : Cursor.MoveRegion)
+                changeCursor(isCopy() ? "copy" : "auto")
             },
             approve: () => {
                 if (state.dragging) {process.approve?.()} else {process.cancel?.()}
             },
-            cancel: () => process.cancel?.(),
+            cancel: () => {
+                process.cancel?.()
+                changeCursor("auto")
+            },
             finally: () => process.finally?.()
         }
     }

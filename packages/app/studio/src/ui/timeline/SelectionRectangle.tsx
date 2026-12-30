@@ -2,6 +2,7 @@ import css from "./SelectionRectangle.sass?inline"
 import {createElement} from "@opendaw/lib-jsx"
 import {EmptyExec, Lifecycle, Option, Selection, SortedSet, Terminator, UUID, ValueAxis} from "@opendaw/lib-std"
 import {TimelineSelectableLocator} from "@/ui/timeline/TimelineSelectableLocator.ts"
+import {ClickDistance} from "@/ui/timeline/ClickDistance"
 import {Dragging, Events, Html, PointerCaptureTarget} from "@opendaw/lib-dom"
 import {BoxAdapter} from "@opendaw/studio-adapters"
 import {Colors} from "@opendaw/studio-enums"
@@ -34,11 +35,11 @@ export const SelectionRectangle =
             svgRect.height.baseVal.value = empty ? 0 : Math.max(Math.abs(y1 - y0), 1)
         }
         const svg: SVGSVGElement = <svg classList={className}>{svgRect}</svg>
-        const deselectOnClick = ({clientX, clientY}: PointerEvent, items: ReadonlyArray<T>): void => {
+        const deselectOnClick = (origin: PointerEvent, items: ReadonlyArray<T>): void => {
             const gesture = new Terminator()
             gesture.ownAll(
                 Events.subscribe(window, "pointermove", event => {
-                    if (Math.hypot(event.clientX - clientX, event.clientY - clientY) > 5) {gesture.terminate()}
+                    if (ClickDistance.exceeded(origin, event)) {gesture.terminate()}
                 }),
                 Events.subscribe(window, "pointerup", () => {
                     selection.deselect(...items)

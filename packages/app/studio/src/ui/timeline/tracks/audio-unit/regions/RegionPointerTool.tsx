@@ -22,7 +22,7 @@ import {RegionStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/Regio
 import {RegionDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionDurationModifier.ts"
 import {RegionMoveModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveModifier.ts"
 import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag.ts"
-import {Surface} from "@/ui/surface/Surface.tsx"
+import {SurfaceCursor} from "@/ui/surface/SurfaceCursor"
 import {RegionLoopDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionLoopDurationModifier.ts"
 import {RegionContentStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionContentStartModifier.ts"
 import {AudioFadeCurveDrag} from "@/ui/timeline/tracks/audio-unit/regions/AudioFadeCurveDrag.ts"
@@ -130,8 +130,6 @@ export namespace RegionPointerTool {
                 }
             })
         }
-        const showCursor = (cursor: CssUtils.Cursor | Cursor): void =>
-            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document))
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
@@ -309,7 +307,8 @@ export namespace RegionPointerTool {
                                 {element, snapping, pointerPulse, pointerIndex, reference})
                                 .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier))
                                     .map(process => RegionMoveDrag.create({
-                                        process, origin: event, isCopy: () => modifier.copy, showCursor
+                                        process, origin: event, isCopy: () => modifier.copy,
+                                        showCursor: SurfaceCursor.show
                                     })))
                         case "content-start":
                             return manager.startRegionModifier(RegionContentStartModifier.create(regionSelection.selected(),

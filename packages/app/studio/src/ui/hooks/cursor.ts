@@ -1,5 +1,6 @@
 import {int, isDefined, Maybe, Nullable, Subscription, Terminable, Terminator} from "@opendaw/lib-std"
 import {Surface} from "@/ui/surface/Surface.tsx"
+import {SurfaceCursor} from "@/ui/surface/SurfaceCursor"
 import {CssUtils, Events} from "@opendaw/lib-dom"
 import {ElementCapturing} from "@opendaw/studio-core"
 
@@ -30,8 +31,7 @@ export const installCursor = <TARGET>(element: Element,
 
     const lifecycle = new Terminator()
     const changeCursor = (event: CursorEvent) => {
-        const identifier = provider.get(capturing.captureEvent(event), event) ?? "auto"
-        Surface.forEach(surface => CssUtils.setCursor(identifier, surface.owner.document))
+        SurfaceCursor.show(provider.get(capturing.captureEvent(event), event) ?? "auto")
     }
     const keyboardListener = (event: KeyboardEvent) => {
         if (!event.repeat && !captured) {
