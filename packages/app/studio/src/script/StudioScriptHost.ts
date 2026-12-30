@@ -1,8 +1,8 @@
 import {Files} from "@opendaw/lib-dom"
 import {RouteLocation} from "@opendaw/lib-jsx"
-import {Arrays, DefaultObservableValue, isDefined, Option, Optional, panic, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Arrays, DefaultObservableValue, Func, isDefined, Option, Optional, panic, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {MixdownOptions, PluginScriptRef, ScriptHost} from "@opendaw/studio-scripting"
+import {MixdownOptions, PluginScriptRef, ScriptHost, ScriptHostProtocol} from "@opendaw/studio-scripting"
 import {AudioContexts, OfflineEngineRenderer, PluginLoader, PluginPackages, PluginSandbox, Project} from "@opendaw/studio-core"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
 import {PluginCatalogue, PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
@@ -10,6 +10,7 @@ import {applyUpdateTasks, BoxGraph, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import scriptWorkerUrl from "@opendaw/studio-scripting/ScriptWorker.js?worker&url"
 import {StudioService} from "@/service/StudioService"
+import {DevicePreviewRoute} from "@/service/StudioNavigation"
 import {ScriptFormDialog} from "@/script/ScriptFormDialog"
 
 export namespace StudioScriptHost {
@@ -21,9 +22,11 @@ export namespace StudioScriptHost {
         return [{description: mimeType, accept: {[mimeType]: [extension]}}]
     }
 
-    export const create = (service: StudioService): ScriptHost => {
+    // `wrap` puts something between the script and the studio (ScriptRehearsal)
+    export const create = (service: StudioService,
+                           wrap: Func<ScriptHostProtocol, ScriptHostProtocol> = host => host): ScriptHost => {
         const pendingSamples = UUID.newSet<UUID.Bytes>(uuid => uuid)
-        return new ScriptHost({
+        return new ScriptHost(wrap({
             openProject: async (buffer: ArrayBufferLike, name?: string): Promise<void> => {
                 if (!await service.projectProfileService.approveLosingChanges()) {return}
                 await PluginResolver.resolve(buffer)
@@ -46,7 +49,7 @@ export namespace StudioScriptHost {
                             return
                         }
                         project.editing.modify(() => applyUpdateTasks(project.boxGraph, updates))
-                        RouteLocation.get().navigateTo("/create")
+                        if (RouteLocation.get().path !== DevicePreviewRoute) {RouteLocation.get().navigateTo("/create")}
                     }
                 })
             },
@@ -97,7 +100,7 @@ export namespace StudioScriptHost {
                 Files.saveWithApproval({
                     buffer, headline: "Save File", suggestedName: fileName, types: acceptTypes(fileName, mimeType)
                 })
-        }, scriptWorkerUrl, script => pluginScripts(service, script), Option.wrap(sandbox))
+        }), scriptWorkerUrl, script => pluginScripts(service, script), Option.wrap(sandbox))
     }
 
     // a script that runs with the script module of a plugin from a file runs in a sandbox

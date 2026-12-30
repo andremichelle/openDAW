@@ -8,7 +8,7 @@ import {Button} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {EditorLoadFailure} from "@/ui/components/EditorLoadFailure"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {TopLevelReturn} from "./code-editor/TopLevelReturn"
+import {ProjectScriptCompiler} from "./code-editor/ProjectScriptCompiler"
 import {Errors, isDefined, isNull, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {ScriptPreamble} from "@opendaw/studio-scripting"
@@ -52,31 +52,18 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                     })
                     const compileAndRun = async () => {
                         try {
-                            const worker = await monaco.languages.typescript.getTypeScriptWorker()
-                            const client = await worker(model.uri)
-                            const semanticDiagnostics = await client.getSemanticDiagnostics(model.uri.toString())
-                            const syntacticDiagnostics = await client.getSyntacticDiagnostics(model.uri.toString())
-                            const allDiagnostics = [...semanticDiagnostics, ...syntacticDiagnostics]
-                                .filter(diagnostic => diagnostic.code !== TopLevelReturn)
-                            if (allDiagnostics.length > 0) {
-                                const errors = allDiagnostics.map(d => d.messageText).join("\n")
-                                console.warn(errors)
+                            const compiled = await ProjectScriptCompiler.compile(monaco, model.uri)
+                            if (compiled.status === "failed") {
+                                console.warn(compiled.errors.join("\n"))
                                 RuntimeNotifier.notify({message: "Compilation error.", icon: "Warning"})
                                 return
                             }
-                            const emitOutput = await client.getEmitOutput(model.uri.toString())
-                            if (emitOutput.outputFiles.length > 0) {
-                                const jsCode = emitOutput.outputFiles[0].text
-                                    .replace(/^["']use strict["'];?/, "")
-                                await host.executeScript(jsCode, {
-                                    sampleRate: service.audioContext.sampleRate,
-                                    baseFrequency: service.optProject
-                                        .map(project => project.rootBox.baseFrequency.getValue())
-                                        .unwrapOrElse(440.0)
-                                })
-                            } else {
-                                RuntimeNotifier.notify({message: "No output files generated.", icon: "Warning"})
-                            }
+                            await host.executeScript(compiled.js, {
+                                sampleRate: service.audioContext.sampleRate,
+                                baseFrequency: service.optProject
+                                    .map(project => project.rootBox.baseFrequency.getValue())
+                                    .unwrapOrElse(440.0)
+                            })
                         } catch (error) {
                             console.warn(error)
                             RuntimeNotifier.notify({message: "Compilation error.", icon: "Warning"})
