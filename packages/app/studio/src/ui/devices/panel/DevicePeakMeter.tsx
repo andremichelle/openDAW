@@ -7,6 +7,7 @@ import {gainToDb} from "@opendaw/lib-dsp"
 import {LiveStreamReceiver} from "@opendaw/lib-fusion"
 import {Html} from "@opendaw/lib-dom"
 import {Colors} from "@opendaw/studio-enums"
+import {OnScreen} from "@/ui/devices/OnScreen"
 
 const className = Html.adoptStyleSheet(css, "DevicePeakMeter")
 
@@ -22,6 +23,7 @@ export const DevicePeakMeter = ({lifecycle, receiver, address}: Construct) => {
     const numChannels = 2
     const gradientID = Html.nextID()
     const animation = lifecycle.own(new Terminator())
+    const onScreen = lifecycle.own(new OnScreen()).observe(element)
     lifecycle.own(Html.watchResize(element, () => {
         if (!element.isConnected) {return}
         Html.empty(element)
@@ -59,18 +61,21 @@ export const DevicePeakMeter = ({lifecycle, receiver, address}: Construct) => {
                 {bars}
             </svg>
         )
+        const barHeights = new Int32Array(numChannels)
         animation.terminate()
-        animation.own(receiver.subscribeFloats(address, values => {
+        animation.own(receiver.subscribeFloats(address, onScreen.when(values => {
             peaks[0] = gainToDb(values[0])
             peaks[1] = gainToDb(values[1])
             peaks.forEach((db: number, index: int) => {
                 const bar = bars[index]
                 const ratio = meterRatio(mapping, db)
                 const barHeight = Math.ceil(innerHeight * ratio)
+                if (barHeights[index] === barHeight) {return}
+                barHeights[index] = barHeight
                 bar.y.baseVal.value = barPadding + (innerHeight - barHeight)
                 bar.height.baseVal.value = barHeight
             })
-        }))
+        })))
     }))
     return element
 }

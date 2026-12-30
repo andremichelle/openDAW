@@ -9,8 +9,12 @@ component
   height: 100%
   overflow: hidden
   outline: none
+  contain-intrinsic-size: auto 300px auto 224px
 
   @include mixins.dragging
+
+  &.measured
+    content-visibility: auto
 
   &:not(.enabled)
     filter: brightness(0.5) grayscale(1.0)

@@ -77,6 +77,7 @@ import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/plugins/neural-amp/NamModelControls"
+import {OnScreen} from "@/ui/devices/OnScreen"
 import {SoundfontControls} from "@/ui/plugins/soundfont/SoundfontControls"
 
 const isBooleanParameter = (parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): parameter is AutomatableParameterFieldAdapter<boolean> =>
@@ -91,7 +92,7 @@ export namespace PluginEditorContexts {
     export const create = (lifecycle: Lifecycle, service: StudioService, adapter: PluginDeviceAdapter,
                            box: DeviceSchemaBox, deviceHost: DeviceHost,
                            menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> },
-                           header?: Array<HTMLElement>): PluginEditorContext => {
+                           header?: Array<HTMLElement>, onScreen: OnScreen = new OnScreen()): PluginEditorContext => {
         const {project} = service
         const {editing, midiLearning, engine, boxGraph, liveStreamReceiver} = project
         const unit = () => deviceHost.audioUnitBoxAdapter()
@@ -372,9 +373,9 @@ export namespace PluginEditorContexts {
                 },
                 position: engine.position,
                 nextBar: () => PatternSwitch.at(project),
-                integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, procedure),
-                floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, procedure),
-                float: (key, procedure) => liveStreamReceiver.subscribeFloat(isDefined(key) ? box.address.append(key) : box.address, procedure),
+                integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, onScreen.when(procedure)),
+                floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, onScreen.when(procedure)),
+                float: (key, procedure) => liveStreamReceiver.subscribeFloat(isDefined(key) ? box.address.append(key) : box.address, onScreen.when(procedure)),
                 audition: (pitch, velocity, duration) => PluginProjectQueries.audition(project, unit(), pitch, velocity, duration),
                 savePreset: spec => PluginProjectQueries.savePreset(box.name, unit(), spec),
                 tempoAt: position => project.tempoMap.getTempoAt(position),

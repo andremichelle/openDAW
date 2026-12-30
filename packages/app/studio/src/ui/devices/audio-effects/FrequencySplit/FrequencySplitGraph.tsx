@@ -6,6 +6,7 @@ import {FrequencySplitBoxAdapter} from "@opendaw/studio-adapters"
 import {LinearScale, LogScale, Project} from "@opendaw/studio-core"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
 import {Surface} from "@/ui/surface/Surface"
+import {OnScreen} from "@/ui/devices/OnScreen"
 import {SpectrumPlot} from "@/ui/devices/SpectrumPlot"
 
 const className = Html.adoptStyleSheet(css, "FrequencySplitGraph")
@@ -31,8 +32,9 @@ export const FrequencySplitGraph = ({lifecycle, editing, project, adapter}: Cons
     const plot: HTMLElement = <div className="plot">{spectrum}{overlay}</div>
     const axis: SVGSVGElement = <svg className="axis"/>
     const element: HTMLElement = <div className={className}>{axis}{plot}</div>
-    lifecycle.own(project.liveStreamReceiver.subscribeFloats(adapter.spectrum, values =>
-        SpectrumPlot.plot(spectrumContext, xAxis, spectrumScale, values, project.engine.sampleRate)))
+    const onScreen = lifecycle.own(new OnScreen()).observe(element)
+    lifecycle.own(project.liveStreamReceiver.subscribeFloats(adapter.spectrum, onScreen.when(values =>
+        SpectrumPlot.plot(spectrumContext, xAxis, spectrumScale, values, project.engine.sampleRate))))
     const rebuildLifecycle = lifecycle.own(new Terminator())
     const boundsOf = (index: number, count: number): [number, number] => [
         (index > 0 ? adapter.crossover[index - 1].getUnitValue() : 0.0) + GAP,

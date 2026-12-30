@@ -19,7 +19,7 @@ import {DeviceBoxAdapter, DeviceHost, Devices, DeviceType, InstrumentFactories} 
 import {StudioService} from "@/service/StudioService"
 import {DebugMenus} from "@/ui/menu/debug.ts"
 import {DeviceDragging} from "@/ui/devices/DeviceDragging"
-import {Events, Html} from "@opendaw/lib-dom"
+import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {TextScroller} from "@/ui/TextScroller"
 import {StringField} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
@@ -94,7 +94,13 @@ export const DeviceEditor =
                          enabledField.catchupAndSubscribe((owner: ObservableValue<boolean>) =>
                              element.classList.toggle("enabled", owner.getValue())),
                          minimizedField.catchupAndSubscribe((owner: ObservableValue<boolean>) =>
-                             element.classList.toggle("minimized", owner.getValue()))
+                             element.classList.toggle("minimized", owner.getValue())),
+                         Html.watchResize(element, ({contentRect: {width}}, observer) => {
+                             if (width === 0) {return}
+                             observer.disconnect()
+                             // the meters get their width from this first measure too
+                             AnimationFrame.once(() => element.classList.add("measured"))
+                         })
                      )
                  }} data-drag>
                 <header tabIndex={0} onInit={element => {

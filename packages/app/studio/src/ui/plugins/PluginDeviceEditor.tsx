@@ -12,6 +12,7 @@ import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
 import {Button, ParameterToggleButton} from "@opendaw/plugin-ui"
+import {OnScreen} from "@/ui/devices/OnScreen"
 import {DevicePeakMeter} from "@/ui/devices/panel/DevicePeakMeter.tsx"
 import {DeviceMidiMeter} from "@/ui/devices/panel/DeviceMidiMeter.tsx"
 import {StudioService} from "@/service/StudioService"
@@ -39,11 +40,12 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, face}: 
     const menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> } = {first: [], last: []}
     // what the plugin's editor puts in the device's header
     const header: Array<HTMLElement> = []
+    const onScreen = lifecycle.own(new OnScreen())
     const controls = (): HTMLElement => {
         switch (face.type) {
             case "editor":
                 return box instanceof DeviceSchemaBox
-                    ? face.controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu, header))
+                    ? face.controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu, header, onScreen))
                     : panic(`${box.name} is no device box`)
             case "generic":
                 return (
@@ -67,6 +69,7 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, face}: 
         }
     }
     const content: HTMLElement = controls()
+    onScreen.observe(content)
     return (
         <DeviceEditor lifecycle={lifecycle}
                       service={service}
