@@ -177,7 +177,7 @@ export namespace UpdateComparison {
         const deviceOf = (project: Project): DeviceSchemaBox => asInstanceOf(project.boxGraph.findBox(uuid).unwrap("device"), DeviceSchemaBox)
         const presets = PluginPresetFiles.of(manifest.boxType).mapOr(file => spread(PluginPresets.ordered(file), PresetCount)
             .map(preset => variation(env, base, `Preset ${preset.name}`, uuid, ({project}) => PluginPresets.apply(deviceOf(project), file, preset))), [])
-        const seeded = Seeds.map((seed, index) => variation(env, base, `Settings ${index + 1}`, uuid, ({project}) => {
+        const seeded = Seeds.map((seed, index) => variation(env, base, `Random settings ${index + 1}`, uuid, ({project}) => {
             const random = Random.create(seed)
             const {knobs, switches} = adapterOf(project).parameters
             knobs.forEach(knob => knob.setUnitValue(random.uniform()))
@@ -221,7 +221,7 @@ export namespace UpdateComparison {
         }
         const parametersOf = (project: Project): ReadonlyArray<WclapParameterBox> => boxOf(project).parameters.pointerHub.incoming()
             .map(({box}) => asInstanceOf(box, WclapParameterBox)).toSorted((a, b) => (a.clapId.getValue() >>> 0) - (b.clapId.getValue() >>> 0))
-        const seeded = Seeds.map((seed, index) => variation(env, base, `${info.name}, settings ${index + 1}`, uuid, ({project}) => {
+        const seeded = Seeds.map((seed, index) => variation(env, base, `${info.name}, random settings ${index + 1}`, uuid, ({project}) => {
             const random = Random.create(seed)
             parametersOf(project).forEach(({value, min, max, flags}) => {
                 const next = random.nextDouble(min.getValue(), max.getValue())

@@ -45,7 +45,8 @@ plugin can play in one project.
 
 1. Open the menu of the device and choose **Update to …**. When several devices use the plugin, **Update in the Whole
    Project** updates all of them.
-2. The dialog shows what the author changed. Choose **Update**.
+2. The dialog shows what the author changed and whether both versions sound the same. If that was not measured before,
+   the studio compares them first, which takes a moment. Choose **Update**.
 3. Listen. If you do not like the result, undo it.
 
 Settings, automation, modulation and MIDI mappings move along. If the new version cannot take them over, nothing changes

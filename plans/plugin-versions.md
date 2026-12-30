@@ -54,7 +54,8 @@ Community (own checkout `opendaw-community-versions`), not committed. Open: the 
    bring it back). A refused state gets a status of its own and the device returns to its old build.
 5. Device menu: "Update to 1.3.0…" and "Update in the Whole Project…". The dialog shows the author's message, whether it is
    backwards compatible, and a warning where openDAW measured something else. A device whose version was measured as broken is not
-   updated, the user is told.
+   updated, the user is told. No update without a measurement: where the list has none, the studio measures both versions first,
+   and does not update when that fails.
 6. Before the first update the studio writes a copy of the project as it is at that moment, with full names, also when it was
    never saved. "Go Back…" opens it as "… (before update)".
 7. A preset keeps its build. On a device of a newer build its values are read through the migration first and copied, the device and

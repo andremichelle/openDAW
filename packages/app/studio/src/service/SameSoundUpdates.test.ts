@@ -1,6 +1,6 @@
 // plans/plugin-versions.md section 4: a project about to open moves to the version measured to sound the same, everything else stays
 import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import {Option, UUID} from "@opendaw/lib-std"
+import {Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 
 vi.hoisted(() => {
     if (Reflect.get(globalThis, "AudioWorkletNode") === undefined) {Reflect.set(globalThis, "AudioWorkletNode", class {})}
@@ -20,6 +20,7 @@ import {Dialogs} from "@/ui/components/dialogs"
 import type {StudioService} from "@/service/StudioService"
 import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 import {SameSoundUpdates} from "@/service/SameSoundUpdates"
+import {UpdateComparison} from "@/service/UpdateComparison"
 import {UpdateNotes} from "@/service/UpdateNotes"
 import {DeviceUpdates} from "@/service/DeviceUpdates"
 
@@ -163,10 +164,44 @@ describe("SameSoundUpdates", () => {
         await offering("different")
         const {message = ""} = approve.mock.calls[0][0]
         expect(message).toContain("What changed:\nA deeper wobble.")
-        expect(message).toContain("Its author says it is backwards compatible.\n\nThe openDAW Community measured a different sound.")
+        expect(message).toContain("The author says it is backwards compatible.\n\nopenDAW compared both versions: they sound different.")
         await offering("broken")
         expect(approve).toHaveBeenCalledTimes(1)
         expect(info.mock.calls[0][0].headline).toBe("Update Not Possible")
         expect([buildsOf(project), uuid.length]).toEqual([before, 36])
+    })
+    it("measures what the Community did not, once, and does not update what cannot be measured", async () => {
+        const project = projectOf()
+        const [device] = project.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
+        const before = buildsOf(project)
+        const profiles = {getValue: () => Option.None, catchupAndSubscribe: (observer: (profile: Option<object>) => void) => {
+            observer(Option.wrap({uuid: UUID.generate()}))
+            return {terminate: () => {}}
+        }}
+        const service = {project, projectProfileService: profiles} as unknown as StudioService
+        vi.spyOn(WclapCatalog.get(), "all").mockResolvedValue([])
+        vi.spyOn(ProjectCopies, "list").mockResolvedValue([])
+        vi.spyOn(CommunityAPI.get(), "odplugs").mockResolvedValue({version: 1, plugins: [await entry({})]})
+        DeviceUpdates.install(service)
+        await vi.waitFor(() => expect(DeviceUpdates.offerOf(device).unwrap("offer").notes.compatible).toBe(true))
+        expect(DeviceUpdates.offerOf(device).unwrap("offer").notes.measured).toEqual([])
+        vi.spyOn(PluginStorage, "readVersion").mockImplementation(async ({build}) =>
+            build === UUID.toString(await UUID.sha256(older)) ? older : newer)
+        const terminate = vi.fn()
+        vi.spyOn(RuntimeNotifier, "progress").mockImplementation(() => ({message: "", terminate}))
+        const approve = vi.spyOn(Dialogs, "approve").mockResolvedValue(false)
+        const info = vi.spyOn(Dialogs, "info").mockResolvedValue(undefined)
+        const compare = vi.spyOn(UpdateComparison, "compare").mockRejectedValue(new Error("no engine"))
+        await DeviceUpdates.start(service, device)
+        expect([approve.mock.calls.length, info.mock.calls[0][0].headline]).toEqual([0, "Update Not Possible"])
+        expect(info.mock.calls[0][0].message).toContain("no engine")
+        compare.mockResolvedValue({status: "different", reason: "differs by -20 dB"})
+        await DeviceUpdates.start(service, device)
+        await DeviceUpdates.start(service, device)
+        expect(compare).toHaveBeenCalledTimes(2)
+        expect(compare.mock.calls[1].slice(1, 4)).toEqual(["odplug", older, newer])
+        expect(approve.mock.calls.map(([{message}]) => String(message).includes("they sound different (differs by -20 dB)."))).toEqual([true, true])
+        expect(terminate).toHaveBeenCalledTimes(2)
+        expect(buildsOf(project)).toEqual(before)
     })
 })

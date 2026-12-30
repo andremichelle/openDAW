@@ -15,9 +15,6 @@ export namespace PluginRemoval {
     // the older versions of a plugin: the ones to delete with it and what to tell about them
     export type Older = { readonly unused: ReadonlyArray<StorageScan.Asset>, readonly notes: ReadonlyArray<string> }
 
-    const nameOf = (report: StorageScan.Report, ref: StorageScan.ItemRef): string =>
-        report.items.find(item => StorageReport.isSame(item, ref))?.name ?? ref.id
-
     const olderOdplugs = async (report: StorageScan.Report, id: string): Promise<ReadonlyArray<StorageScan.Asset>> => {
         const owned = await Promise.all(report.assets.map(async asset => {
             if (asset.kind !== "odplug" || asset.installed || !UUID.validateString(asset.id)) {return false}
@@ -45,11 +42,11 @@ export namespace PluginRemoval {
         }
         const unused = versions.filter(({usedBy}) => usedBy.length === 0)
         const used = versions.filter(({usedBy}) => usedBy.length > 0)
-        const users = Array.from(new Set(used.flatMap(({usedBy}) => usedBy.map(ref => nameOf(report, ref)))))
+        const users = Array.from(new Set(used.flatMap(({usedBy}) => usedBy.map(ref => StorageReport.nameOf(report, ref)))))
         return {
             unused, notes: [
-                ...(unused.length > 0 ? [`Older versions nothing uses are deleted too: ${describe(unused)} (${Bytes.toString(StorageReport.sizeOf(unused))})`] : []),
-                ...(used.length > 0 ? [`Older versions in use stay: ${describe(used)} (used by ${StorageReport.summarize(users)})`] : [])
+                ...(unused.length > 0 ? [`Older versions that nothing uses are deleted too: ${describe(unused)} (${Bytes.toString(StorageReport.sizeOf(unused))})`] : []),
+                ...(used.length > 0 ? [`Older versions that are still used stay on this device: ${describe(used)}, used by ${StorageReport.summarize(users)}.`] : [])
             ]
         }
     }
@@ -72,12 +69,12 @@ export namespace PluginRemoval {
             await RuntimeNotifier.info({headline: "In Use", message: `'${name}' is used by the open project. Remove it there first.`})
             return false
         }
-        const users = usedBy.map(ref => nameOf(report, ref))
+        const users = Array.from(new Set(usedBy.map(ref => StorageReport.nameOf(report, ref))))
         const older = await olderOf(report, {format, id})
         const approved = await RuntimeNotifier.approve({
             headline: "Remove Plugin",
             message: [
-                ...(users.length > 0 ? [`'${name}' is used by ${users.join(", ")}. They will miss it.`] : []),
+                ...(users.length > 0 ? [`'${name}' is used by ${StorageReport.summarize(users)}. It will be missing there.`] : []),
                 ...older.notes,
                 `Delete '${name}' from this device and from your cloud backup?`
             ].join("\n\n"),

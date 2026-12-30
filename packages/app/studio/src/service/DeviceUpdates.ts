@@ -10,6 +10,7 @@ import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {WclapIndexEntry} from "@/opendaw-api/WclapIndex"
+import {UpdateComparison} from "@/service/UpdateComparison"
 import {UpdateNotes} from "@/service/UpdateNotes"
 import {WclapUpdates} from "@/service/WclapUpdates"
 import {PresetOrigins} from "@/ui/browse/PresetOrigins"
@@ -19,9 +20,17 @@ import {StudioService} from "@/service/StudioService"
 // A device keeps the version of its plugin until the user moves it to a newer one, alone or with every other device of the plugin
 // in the project. The project as it was before is kept, Go Back opens it (plans/plugin-versions.md, section 3)
 export namespace DeviceUpdates {
-    // devices: every device in the project it is for, buildOf: the version one of them is on, fetch: gets the version onto this device, apply: one undo step
+    // both files of an update, for its measurement
+    type Files = {
+        readonly format: UpdateComparison.Format
+        readonly older: Func<string, Promise<ArrayBuffer>>
+        readonly newer: Func<Progress.Handler, Promise<ArrayBuffer>>
+    }
+
+    // target: the version it brings, files: for its measurement, devices: every device in the project it is for, buildOf: the version one of them is on, fetch: gets the version onto this device, apply: one undo step
     export type Offer = {
-        readonly name: string, readonly version: string, readonly changes: string, readonly notes: UpdateNotes
+        readonly name: string, readonly version: string, readonly target: string, readonly changes: string, readonly notes: UpdateNotes
+        readonly files: Files
         readonly devices: (project: Project) => ReadonlyArray<Box>
         readonly buildOf: Func<Box, string>
         readonly fetch: (progress: Progress.Handler) => Promise<void>
@@ -56,10 +65,12 @@ export namespace DeviceUpdates {
         // an installed version that the device's own replaced is no update
         const installed = isDefined(other?.build) && shared?.uuid === build && shared.supersedes.includes(other.build) ? undefined : other
         const newest = installed?.version ?? version
-        const offerOf = (target: string, version: string, entry: Optional<OdplugIndexEntry>, fetch: Offer["fetch"]): Offer => {
+        const offerOf = (target: string, version: string, entry: Optional<OdplugIndexEntry>,
+                         newer: Files["newer"], fetch: Offer["fetch"]): Offer => {
             const manifestOf = (): Optional<PluginManifest> => PluginPackages.byId(`${id}:${target}`).unwrapOrUndefined()?.manifest
             return {
-                name, version, changes: entry?.changes ?? "", notes: entry ?? UpdateNotes.None, fetch,
+                name, version, target, changes: entry?.changes ?? "", notes: entry ?? UpdateNotes.None, fetch,
+                files: {format: "odplug", older: build => PluginStorage.readVersion({id, build: UUID.asString(build)}), newer},
                 buildOf: box => PluginCatalogue.byBoxType(box.name).unwrapOrUndefined()?.build ?? "",
                 devices: project => project.boxGraph.boxes().filter(box => PluginCatalogue.byBoxType(box.name)
                     .mapOr(manifest => manifest.boxType === box.name && manifest.id === id && manifest.build !== target
@@ -73,13 +84,14 @@ export namespace DeviceUpdates {
             }
         }
         if (isDefined(shared) && shared.uuid !== build && shared.supersedes.includes(installed?.build ?? build) && !PluginUpdates.isAhead({version: newest}, shared)) {
-            return Option.wrap(offerOf(shared.uuid, shared.version, shared, async progress => {
+            return Option.wrap(offerOf(shared.uuid, shared.version, shared, progress => CommunityAPI.get().loadOdplug(shared, progress), async progress => {
                 await PluginStorage.install(await CommunityAPI.get().loadOdplug(shared, progress))
             }))
         }
         if (!isDefined(installed?.build)) {return Option.None}
-        return Option.wrap(offerOf(installed.build, installed.version ?? "",
-            shared?.uuid === installed.build ? shared : undefined, () => Promise.resolve()))
+        const {build: target} = installed
+        return Option.wrap(offerOf(target, installed.version ?? "", shared?.uuid === target ? shared : undefined,
+            () => PluginStorage.readVersion({id, build: target}), () => Promise.resolve()))
     }
 
     const wclapOffer = (box: WclapBoxes.Any): Option<Offer> => {
@@ -92,7 +104,11 @@ export namespace DeviceUpdates {
         const {uuid, name, changes, supersedes, plugins} = successor
         const target = WclapStorage.urlOf(uuid)
         return Option.wrap({
-            name: plugins.find(plugin => plugin.clapId === clapId)?.name ?? name, version: "", changes, notes: successor,
+            name: plugins.find(plugin => plugin.clapId === clapId)?.name ?? name, version: "", target: uuid, changes, notes: successor,
+            files: {
+                format: "wclap", older: build => WclapStorage.load(WclapStorage.urlOf(build)),
+                newer: async progress => await WclapStorage.exists(uuid) ? WclapStorage.loadId(uuid) : WclapCatalog.get().load(uuid, progress)
+            },
             buildOf: box => WclapBoxes.is(box) ? WclapStorage.idOf(box.url.getValue()) : "",
             devices: project => project.boxGraph.boxes().filter(WclapBoxes.is).filter(box => WclapStorage.isLocal(box.url.getValue())
                 && box.clapId.getValue() === clapId && supersedes.includes(WclapStorage.idOf(box.url.getValue()))),
@@ -142,14 +158,63 @@ export namespace DeviceUpdates {
         })
     }
 
+    // measured on this device while the studio is open, by both versions
+    const measurements: Map<string, UpdateNotes.Measured> = new Map()
+
+    // no update without a measurement: what the Community did not measure is measured here
+    const measure = async (service: StudioService, {name, target, notes, files, buildOf}: Offer, devices: ReadonlyArray<Box>): Promise<UpdateNotes> => {
+        const keyOf = (build: string): string => `${build}:${target}`
+        const builds = Array.from(new Set(devices.map(buildOf))).filter(build => !UpdateNotes.isMeasured(notes, build))
+        const open = builds.filter(build => !measurements.has(keyOf(build)))
+        if (open.length > 0) {
+            const progress = new DefaultObservableValue(0.0)
+            const abort = new AbortController()
+            const dialog = RuntimeNotifier.progress({
+                headline: "Measuring Update", message: `Comparing the sound of both versions of ${name}…`, progress,
+                cancel: () => abort.abort(Errors.AbortError)
+            })
+            const measured = await Promises.tryCatch((async () => {
+                const newer = await files.newer(value => progress.setValue(value * 0.2))
+                for (const [index, build] of open.entries()) {
+                    const older = await files.older(build)
+                    const count = {planned: 0, done: 0}
+                    const result = await UpdateComparison.compare(service, files.format, older, newer, {
+                        onPlan: cases => {count.planned += cases},
+                        onReport: () => {
+                            abort.signal.throwIfAborted()
+                            progress.setValue(0.2 + 0.8 * (index + ++count.done / count.planned) / open.length)
+                        }
+                    })
+                    abort.signal.throwIfAborted()
+                    measurements.set(keyOf(build), {uuid: build, status: result.status, reason: result.status === "same" ? "" : result.reason})
+                }
+            })())
+            dialog.terminate()
+            if (measured.status === "rejected") {throw measured.error}
+        }
+        const added = builds.flatMap(build => Option.wrap(measurements.get(keyOf(build))).mapOr(measured => [measured], []))
+        return {...notes, measured: [...notes.measured, ...added]}
+    }
+
     const ask = async (service: StudioService, offer: Offer, devices: ReadonlyArray<Box>): Promise<void> => {
-        const {buildOf, changes, notes} = offer
+        const {buildOf, changes} = offer
+        const measured = await Promises.tryCatch(measure(service, offer, devices))
+        if (measured.status === "rejected") {
+            if (Errors.isAbort(measured.error)) {return}
+            console.warn(measured.error)
+            return Dialogs.info({
+                headline: "Update Not Possible",
+                message: `The sound of ${labelOf(offer)} could not be compared with the version in this project (${Errors.toString(measured.error)}).\n\n`
+                    + "The project keeps its version."
+            })
+        }
+        const notes = measured.value
         const possible = devices.filter(box => !UpdateNotes.isBroken(notes, buildOf(box)))
         const kept = devices.length - possible.length
         if (possible.length === 0) {
             return Dialogs.info({
                 headline: "Update Not Possible",
-                message: `${labelOf(offer)} does not open projects made with the version in this project, the openDAW Community measured.\n\n`
+                message: `${labelOf(offer)} does not work with projects made with the older version. openDAW tested it.\n\n`
                     + "The project keeps its version. New devices use the new one."
             })
         }
@@ -157,10 +222,11 @@ export namespace DeviceUpdates {
         const approved = await Dialogs.approve({
             headline: headlineOf(offer),
             message: [
+                `There is a newer version of ${offer.name}. This project still uses the older one.`,
                 ...(changes.length > 0 ? [`What changed:\n${changes}`] : []),
                 ...UpdateNotes.describe(notes, builds),
                 ...(kept > 0 ? [`${kept === 1 ? "1 device keeps its" : `${kept} devices keep their`} version, the new one does not open it.`] : []),
-                "The project is kept as it is now, Go Back in the device menu opens it."
+                "openDAW saves a copy of this project first. If you do not like the new version, choose Go Back in the device menu to open that copy."
             ].join("\n\n"),
             approveText: "Update", cancelText: "Cancel", maxWidth: "32em"
         })
