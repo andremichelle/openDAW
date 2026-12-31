@@ -86,6 +86,18 @@ export interface AutotuneEffect extends AudioEffect {
     smooth: unitValue
     /** Uses the key of the project's key track instead of scaleKey and scale (default false) */
     follow: boolean
+    /** Vocal-tract formant shift in semitones independent of pitch (-12 to 12, default 0) */
+    formant: float
+    /** Natural vibrato preservation decoupled from retune speed (0.0 to 1.0, default 0.0) */
+    humanize: unitValue
+    /** Synthetic vibrato depth up to ±1 semitone (0.0 to 1.0, default 0.0) */
+    vibratoDepth: unitValue
+    /** Synthetic vibrato rate in Hz (1.0 to 12.0, default 5.5) */
+    vibratoRate: float
+    /** Secondary harmony voice mix (0.0 to 1.0, default 0.0) */
+    harmonyMix: unitValue
+    /** Secondary harmony voice interval in semitones (-12 to 12, default 12) */
+    harmonyInterval: int
 }
 
 /**

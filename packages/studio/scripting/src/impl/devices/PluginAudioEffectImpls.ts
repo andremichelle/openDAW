@@ -17,6 +17,12 @@ export class AutotuneEffectImpl extends PluginAudioEffectImpl implements Autotun
     declare shift: float
     declare smooth: unitValue
     declare follow: boolean
+    declare formant: float
+    declare humanize: unitValue
+    declare vibratoDepth: unitValue
+    declare vibratoRate: float
+    declare harmonyMix: unitValue
+    declare harmonyInterval: int
 }
 
 export class CompressorEffectImpl extends PluginAudioEffectImpl implements CompressorEffect {

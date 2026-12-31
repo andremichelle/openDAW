@@ -19,7 +19,10 @@ export default (context: PluginEditorContext): HTMLElement => {
                 {factory.checkbox(follow, {icon: "Checkbox"}, {framed: false, color: "shadow", activeColor: "green", pointer: false})}
             </div>
             <div className="knobs">
-                {["key", "scale", "amount", "retune", "smooth", "shift"].map(name => factory.knob(parameters.number(name)))}
+                {[
+                    "key", "scale", "amount", "retune", "smooth", "humanize",
+                    "shift", "formant", "vibratoDepth", "vibratoRate", "harmonyMix", "harmonyInterval"
+                ].map(name => factory.knob(parameters.number(name)))}
             </div>
         </div>
     )

@@ -10,7 +10,13 @@
 //! vibrato-flatten depth),
 //! shift `[14]` (linear -12..12 semitones, applied additively after the snap), smooth `[15]` (unipolar
 //! damping of the correction ratio: rounds note-change transitions, does NOT flatten vibrato — that is the
-//! retune knob). follow `[16]` (boolean) replaces key and scale with the project key at the block's position.
+//! retune knob), follow `[16]` (boolean) replaces key and scale with the project key at the block's position,
+//! formant `[17]` (linear -12..12 semitones, vocal-tract formant shift independent of pitch),
+//! humanize `[18]` (unipolar natural vibrato retention decoupled from retune speed),
+//! vibrato-depth `[19]` (unipolar synthetic vibrato LFO depth, up to ±1 semitone),
+//! vibrato-rate `[20]` (linear 1..12 Hz synthetic vibrato LFO rate),
+//! harmony-mix `[21]` (unipolar secondary PSOLA synthesis voice blend),
+//! harmony-interval `[22]` (linear-integer -12..12 semitones secondary voice interval).
 
 #![cfg_attr(target_family = "wasm", no_std)]
 
@@ -34,6 +40,12 @@ const RETUNE_FIELD: [u16; 1] = [13];
 const SHIFT_FIELD: [u16; 1] = [14];
 const SMOOTH_FIELD: [u16; 1] = [15];
 const FOLLOW_FIELD: [u16; 1] = [16];
+const FORMANT_FIELD: [u16; 1] = [17];
+const HUMANIZE_FIELD: [u16; 1] = [18];
+const VIBRATO_DEPTH_FIELD: [u16; 1] = [19];
+const VIBRATO_RATE_FIELD: [u16; 1] = [20];
+const HARMONY_MIX_FIELD: [u16; 1] = [21];
+const HARMONY_INTERVAL_FIELD: [u16; 1] = [22];
 const TUNER_FIELD: [u16; 1] = [0]; // live tuner telemetry broadcast at address.append(0): [detected_midi, target_note, voiced]
 
 const KEY_MAPPING: LinearInteger = LinearInteger {min: 0, max: 11};
@@ -42,6 +54,12 @@ const AMOUNT_MAPPING: Linear = Linear::unipolar();
 const RETUNE_MAPPING: Linear = Linear::unipolar();
 const SHIFT_MAPPING: Linear = Linear {min: -12.0, max: 12.0};
 const SMOOTH_MAPPING: Linear = Linear::unipolar();
+const FORMANT_MAPPING: Linear = Linear {min: -12.0, max: 12.0};
+const HUMANIZE_MAPPING: Linear = Linear::unipolar();
+const VIBRATO_DEPTH_MAPPING: Linear = Linear::unipolar();
+const VIBRATO_RATE_MAPPING: Linear = Linear {min: 1.0, max: 12.0};
+const HARMONY_MIX_MAPPING: Linear = Linear::unipolar();
+const HARMONY_INTERVAL_MAPPING: LinearInteger = LinearInteger {min: -12, max: 12};
 
 pub struct AutotuneState {
     dsp: Psola,
@@ -53,9 +71,16 @@ pub struct AutotuneState {
     shift_id: u32,
     smooth_id: u32,
     follow_id: u32,
+    formant_id: u32,
+    humanize_id: u32,
+    vibrato_depth_id: u32,
+    vibrato_rate_id: u32,
+    harmony_mix_id: u32,
+    harmony_interval_id: u32,
     key: i32,
     scale: i32,
     follow: bool,
+    harmony_interval: f32,
     tuner_id: u32,
     tuner_ptr: u32
 }
@@ -77,6 +102,7 @@ impl AudioEffect for AutotuneDevice {
         state.core.prepare(sample_rate);
         state.key = 0;
         state.scale = 1;
+        state.harmony_interval = 12.0;
         abi::set_latency(dsp::psola::LATENCY_FRAMES);
         state.key_id = abi::bind_parameter(&KEY_FIELD);
         state.scale_id = abi::bind_parameter(&SCALE_FIELD);
@@ -85,6 +111,12 @@ impl AudioEffect for AutotuneDevice {
         state.shift_id = abi::bind_parameter(&SHIFT_FIELD);
         state.smooth_id = abi::bind_parameter(&SMOOTH_FIELD);
         state.follow_id = abi::bind_parameter(&FOLLOW_FIELD);
+        state.formant_id = abi::bind_parameter(&FORMANT_FIELD);
+        state.humanize_id = abi::bind_parameter(&HUMANIZE_FIELD);
+        state.vibrato_depth_id = abi::bind_parameter(&VIBRATO_DEPTH_FIELD);
+        state.vibrato_rate_id = abi::bind_parameter(&VIBRATO_RATE_FIELD);
+        state.harmony_mix_id = abi::bind_parameter(&HARMONY_MIX_FIELD);
+        state.harmony_interval_id = abi::bind_parameter(&HARMONY_INTERVAL_FIELD);
         state.tuner_id = abi::bind_broadcast(&TUNER_FIELD, 3);
     }
 
@@ -109,6 +141,18 @@ impl AudioEffect for AutotuneDevice {
             state.core.set_shift(float_value(value, &SHIFT_MAPPING));
         } else if id == state.smooth_id {
             state.core.set_smooth(float_value(value, &SMOOTH_MAPPING));
+        } else if id == state.formant_id {
+            state.dsp.set_formant_semitones(float_value(value, &FORMANT_MAPPING));
+        } else if id == state.humanize_id {
+            state.core.set_humanize(float_value(value, &HUMANIZE_MAPPING));
+        } else if id == state.vibrato_depth_id {
+            state.core.set_vibrato_depth(float_value(value, &VIBRATO_DEPTH_MAPPING));
+        } else if id == state.vibrato_rate_id {
+            state.core.set_vibrato_rate(float_value(value, &VIBRATO_RATE_MAPPING));
+        } else if id == state.harmony_mix_id {
+            state.dsp.set_harmony_mix(float_value(value, &HARMONY_MIX_MAPPING));
+        } else if id == state.harmony_interval_id {
+            state.harmony_interval = int_value(value, &HARMONY_INTERVAL_MAPPING) as f32;
         }
     }
 
@@ -124,8 +168,10 @@ impl AudioEffect for AutotuneDevice {
         let (from, to) = (block.s0 as usize, block.s1 as usize);
         follow_key(state, block.p0);
         state.core.feed(in_left, in_right, from, to);
+        let lead_semitones = state.core.current_semitones();
         state.dsp.set_period(state.core.current_period_samples());
-        state.dsp.set_ratio_semitones(state.core.current_semitones());
+        state.dsp.set_ratio_semitones(lead_semitones);
+        state.dsp.set_harmony_ratio_semitones(lead_semitones + state.harmony_interval);
         state.dsp.process(in_left, in_right, out_left, out_right, from, to);
         if state.tuner_ptr == 0 {
             state.tuner_ptr = abi::broadcast_ptr(state.tuner_id);
@@ -176,6 +222,12 @@ pub extern "C" fn map_parameter(id: u32, unit: f32) -> f32 {
         4 => float_value(value, &SHIFT_MAPPING),
         5 => float_value(value, &SMOOTH_MAPPING),
         6 => if bool_value(value) {1.0} else {0.0},
+        7 => float_value(value, &FORMANT_MAPPING),
+        8 => float_value(value, &HUMANIZE_MAPPING),
+        9 => float_value(value, &VIBRATO_DEPTH_MAPPING),
+        10 => float_value(value, &VIBRATO_RATE_MAPPING),
+        11 => float_value(value, &HARMONY_MIX_MAPPING),
+        12 => int_value(value, &HARMONY_INTERVAL_MAPPING) as f32,
         _ => f32::NAN
     }
 }
@@ -204,16 +256,23 @@ mod tests {
         state.shift_id = 5;
         state.smooth_id = 6;
         state.follow_id = 7;
+        state.formant_id = 8;
+        state.humanize_id = 9;
+        state.vibrato_depth_id = 10;
+        state.vibrato_rate_id = 11;
+        state.harmony_mix_id = 12;
+        state.harmony_interval_id = 13;
         state
     }
 
-
-    // Mirror `process_audio` without the engine: feed the core, hand PSOLA the period + ratio, render.
+    // Mirror `process_audio` without the engine: feed the core, hand PSOLA the period + ratios, render.
     fn render_block(state: &mut AutotuneState, input: &[f32], left: &mut [f32], right: &mut [f32], from: usize, to: usize) {
         follow_key(state, 0.0);
         state.core.feed(input, input, from, to);
+        let lead_semitones = state.core.current_semitones();
         state.dsp.set_period(state.core.current_period_samples());
-        state.dsp.set_ratio_semitones(state.core.current_semitones());
+        state.dsp.set_ratio_semitones(lead_semitones);
+        state.dsp.set_harmony_ratio_semitones(lead_semitones + state.harmony_interval);
         state.dsp.process(input, input, left, right, from, to);
     }
 
@@ -311,5 +370,51 @@ mod tests {
         abi::set_native_harmony(Harmony {root: 0, bits: math::harmony::MAJOR_BITS, chord: None});
         assert!((followed - 466.16).abs() < 8.0, "F major keeps A#4, measured {followed}");
         assert!((own - 466.16).abs() > 15.0, "C major moves A#4 away, measured {own}");
+    }
+
+    fn goertzel(samples: &[f32], sample_rate: f32, hz: f32) -> f32 {
+        let coeff = 2.0 * libm::cosf(2.0 * math::PI * hz / sample_rate);
+        let (mut s1, mut s2) = (0.0f32, 0.0f32);
+        for &sample in samples {
+            let next = sample + coeff * s1 - s2;
+            s2 = s1;
+            s1 = next;
+        }
+        libm::sqrtf((s1 * s1 + s2 * s2 - coeff * s1 * s2).max(0.0)) / samples.len() as f32
+    }
+
+    #[test]
+    fn harmony_voice_tracks_corrected_lead_at_interval() {
+        let sample_rate = 48_000.0f32;
+        let mut state = state();
+        let (key, retune, smooth, mix, interval) = (
+            state.key_id, state.retune_id, state.smooth_id, state.harmony_mix_id, state.harmony_interval_id,
+        );
+        AutotuneDevice::parameter_changed(&mut state, key, ParamValue::Int(9)); // A major
+        AutotuneDevice::parameter_changed(&mut state, retune, ParamValue::Float(1.0));
+        AutotuneDevice::parameter_changed(&mut state, smooth, ParamValue::Float(0.0));
+        AutotuneDevice::parameter_changed(&mut state, mix, ParamValue::Float(1.0)); // pure harmony voice
+        AutotuneDevice::parameter_changed(&mut state, interval, ParamValue::Int(7)); // +7 st (E4 = 329.6 Hz)
+        let left = render(&mut state, &rich(215.0, sample_rate, 48_000)); // flat A3 -> snaps to 220 -> +7 st = 329.6 Hz
+        let tail = &left[left.len() / 2..];
+        let at_fifth = goertzel(tail, sample_rate, 329.63);
+        let at_lead = goertzel(tail, sample_rate, 220.0);
+        assert!(at_fifth > 0.05 && at_fifth > at_lead * 8.0, "expected strong 329.6 Hz fifth ({at_fifth}) over lead ({at_lead})");
+    }
+
+    #[test]
+    fn formant_and_vibrato_parameters_apply_without_instability() {
+        let sample_rate = 48_000.0f32;
+        let mut state = state();
+        let (formant, humanize, vib_depth, vib_rate) = (
+            state.formant_id, state.humanize_id, state.vibrato_depth_id, state.vibrato_rate_id,
+        );
+        AutotuneDevice::parameter_changed(&mut state, formant, ParamValue::Float(5.0));
+        AutotuneDevice::parameter_changed(&mut state, humanize, ParamValue::Float(0.5));
+        AutotuneDevice::parameter_changed(&mut state, vib_depth, ParamValue::Float(0.6));
+        AutotuneDevice::parameter_changed(&mut state, vib_rate, ParamValue::Float(6.0));
+        let left = render(&mut state, &rich(220.0, sample_rate, 24_000));
+        assert!(left.iter().all(|s| s.is_finite() && s.abs() < 2.0), "output must stay finite and bounded");
+        assert!(left[12_000..].iter().any(|s| s.abs() > 0.05), "output must contain audible signal");
     }
 }

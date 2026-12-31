@@ -42,11 +42,27 @@ Damps the correction into rounded, S-curved note transitions and settles detecti
 
 A manual transpose of −12 to +12 semitones, applied after the scale snap. Formants are preserved, so moderate shifts stay natural; extreme settings are an effect of their own.
 
-## 6. The Tuner
+## 6. Formant
+
+Shifts the vocal-tract resonance (−12 to +12 semitones) independently of pitch. Positive settings brighten and thin the voice toward a chipmunk or hyperpop character; negative settings deepen and darken it without changing the sung note.
+
+## 7. Humanize
+
+Preserves natural sung vibrato even when **Retune** is set fast. At 0 %, high Retune flattens vibrato onto the grid; raising Humanize keeps expressive vibrato while note changes still lock quickly.
+
+## 8. Vibrato & Vib Rate
+
+Adds synthetic pitch vibrato (up to ±1 semitone at 1 to 12 Hz) to voiced notes, fading in smoothly after a note engages. Useful for adding motion to flat or hard-tuned vocals without affecting unvoiced breaths or consonants.
+
+## 9. Harmony & Interval
+
+Mixes in a second pitched voice (−12 to +12 semitones relative to the corrected lead) synthesized from the same pitch-synchronous analysis. Useful for instant octave doubling, fifths, or wide vocal layers at zero added latency.
+
+## 10. The Tuner
 
 The strip shows what the device hears and does: the detected note, the target note it snaps to, and a needle for the distance in cents. If the needle jumps wildly or the detected note flickers, the input is too quiet, too reverberant or not monophonic.
 
-## 7. Tips
+## 11. Tips
 
 - Feed it a **dry, clean signal**: correction before reverb, delay or heavy distortion.
 - For transparent tuning: full Amount, low Retune, moderate Smooth, and a scale matching the song.

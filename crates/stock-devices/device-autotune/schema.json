@@ -203,6 +203,141 @@
                         "name": "Follow",
                         "description": "Uses the key of the project's key track instead of scaleKey and scale (default false)"
                     }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "formant",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Formant",
+                        "anchor": 0.5,
+                        "fractionDigits": 1,
+                        "description": "Vocal-tract formant shift in semitones independent of pitch (-12 to 12, default 0)"
+                    }
+                },
+                "18": {
+                    "type": "float32",
+                    "name": "humanize",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Humanize",
+                        "description": "Natural vibrato preservation decoupled from retune speed (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "vibrato-depth",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Vibrato",
+                        "description": "Synthetic vibrato depth up to ±1 semitone (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "vibrato-rate",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 5.5,
+                    "constraints": {
+                        "min": 1,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Vib Rate",
+                        "fractionDigits": 1,
+                        "description": "Synthetic vibrato rate in Hz (1.0 to 12.0, default 5.5)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "harmony-mix",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Harmony",
+                        "description": "Secondary harmony voice mix (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "22": {
+                    "type": "int32",
+                    "name": "harmony-interval",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 12,
+                    "constraints": {
+                        "min": -12,
+                        "max": 12
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Interval",
+                        "anchor": 0.5,
+                        "description": "Secondary harmony voice interval in semitones (-12 to 12, default 12)"
+                    }
                 }
             }
         },
