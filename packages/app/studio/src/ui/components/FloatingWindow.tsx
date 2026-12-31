@@ -30,6 +30,8 @@ type Construct = {
     minHeight?: int
     adjust?: Func<Size, Promise<Size>>
     popoutable?: boolean
+    // beside the title
+    controls?: JsxValue
     onClose?: Exec
 }
 
@@ -68,7 +70,7 @@ const restack = () => stack.forEach((entry, index) => {
 
 export const FloatingWindow = ({
                                    title, icon, width, height, position, scale, resizable, zoomLevels, minWidth, minHeight, adjust,
-                                   popoutable, onClose
+                                   popoutable, controls, onClose
                                }: Construct, children: JsxValue): FloatingWindowHandle => {
     const lifecycle = new Terminator()
     const surface = Surface.get()
@@ -96,6 +98,7 @@ export const FloatingWindow = ({
         <header>
             {isDefined(icon) && <Icon symbol={icon}/>}
             <span>{title}</span>
+            {controls}
             {zoomable && (
                 <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(
                     ...(zoomLevels ?? []).map(level => MenuItem.default({

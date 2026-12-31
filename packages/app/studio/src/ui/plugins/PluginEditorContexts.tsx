@@ -305,7 +305,7 @@ export namespace PluginEditorContexts {
                     enter: (allowDrop: boolean) => highlight.classList.toggle("accept", allowDrop),
                     leave: () => highlight.classList.remove("accept")
                 }),
-                window: (spec, content) => PluginWindows.open(service, box, spec, session =>
+                window: (spec, content) => PluginWindows.open(service, adapter, box, spec, session =>
                     content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}, undefined, draft))),
                 header: element => {header?.push(element)},
                 presetSteps: () => {header?.push(PluginPresetSteps({lifecycle, project, presets: service.presets, adapter, box}))},

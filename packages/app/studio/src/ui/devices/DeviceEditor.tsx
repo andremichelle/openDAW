@@ -14,19 +14,18 @@ import {
 import {createElement, Group, JsxValue} from "@opendaw/lib-jsx"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
-import {ClipboardManager, DevicesClipboard, EffectFactories, MenuItem, PluginLoader, PluginPresetFiles, PresetSource} from "@opendaw/studio-core"
+import {ClipboardManager, DevicesClipboard, EffectFactories, MenuItem, PluginLoader, PluginPresetFiles} from "@opendaw/studio-core"
 import {DeviceBoxAdapter, DeviceHost, Devices, DeviceType, InstrumentFactories, PluginDeviceKey} from "@opendaw/studio-adapters"
 import {StudioService} from "@/service/StudioService"
 import {DebugMenus} from "@/ui/menu/debug.ts"
 import {DeviceDragging} from "@/ui/devices/DeviceDragging"
 import {Events, Html} from "@opendaw/lib-dom"
 import {TextScroller} from "@/ui/TextScroller"
-import {DeviceSchemaBox, StringField} from "@opendaw/lib-box"
+import {StringField} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Promises} from "@opendaw/lib-runtime"
 import {Surface} from "@/ui/surface/Surface"
-import {PluginPresetMenu} from "@/ui/devices/PluginPresetMenu"
-import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
+import {DevicePresetMenu} from "@/ui/devices/DevicePresetMenu"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "DeviceEditor")
@@ -173,50 +172,11 @@ export const DeviceEditor =
                     )}
                     {isNotNull(presetCategory) && (() => {
                         const category = presetCategory
-                        // Folder-icon dropdown showing every preset for this
-                        // device: user presets first (folder icon), then
-                        // stock presets (cloud icon), already sorted in this
-                        // order by `presetsFor`. A separator is inserted at
-                        // the first stock entry that follows any user entry.
-                        // Below them the presets the plugin brings along, a
-                        // submenu per group, in memory since the plugin loaded.
-                        // The button is disabled when no presets exist.
                         const availability = service.presets.observePresetAvailability(
                             category, deviceKey, lifecycle)
                         const button: HTMLButtonElement = (
-                            <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => {
-                                let prevSource: "" | PresetSource = ""
-                                const presets = service.presets.presetsFor(category, deviceKey)
-                                const pluginPresets = PluginPresetFiles.of(box.name)
-                                if (presets.length === 0 && pluginPresets.isEmpty()) {
-                                    parent.addMenuItem(MenuItem.default({
-                                        label: "No presets available",
-                                        selectable: false
-                                    }))
-                                } else {
-                                    parent.addMenuItem(MenuItem.header({
-                                        label: "Presets",
-                                        icon: IconSymbol.Folder,
-                                        color
-                                    }))
-                                    presets.forEach(entry => {
-                                        const separatorBefore = prevSource !== "" && prevSource !== entry.source
-                                        prevSource = entry.source
-                                        parent.addMenuItem(MenuItem.default({
-                                            label: entry.name,
-                                            icon: entry.source === "user" ? IconSymbol.UserFolder
-                                                : entry.source === "community" ? IconSymbol.CommunityFolder
-                                                    : IconSymbol.CloudFolder,
-                                            separatorBefore
-                                        }).setTriggerProcedure(() =>
-                                            service.presets.applyPresetTo(adapter, entry).catch(console.warn)))
-                                    })
-                                    if (box instanceof DeviceSchemaBox) {
-                                        pluginPresets.ifSome(file => PluginPresetMenu.populate(parent, file, presets.length > 0,
-                                            preset => PluginPresetChoice.apply({project, presets: service.presets, adapter, box}, file, preset)))
-                                    }
-                                }
-                            })}
+                            <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
+                                DevicePresetMenu.populate(parent, {service, adapter, category, deviceKey, color}))}
                                         appearance={{tooltip: "Load preset"}}
                                         style={{fontSize: "14px", color: "currentColor"}}>
                                 <Icon symbol={IconSymbol.Folder}/>

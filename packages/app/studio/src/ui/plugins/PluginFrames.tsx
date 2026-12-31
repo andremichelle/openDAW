@@ -307,7 +307,7 @@ export namespace PluginFrames {
             const size = (value: unknown): int => Math.max(64, Math.min(4096, Math.round(finite(value))))
             // 0 leaves the smallest size to the window
             const least = (value: unknown, most: int): Optional<int> => finite(value) > 0 ? Math.min(size(value), most) : undefined
-            PluginWindows.open(service, box, {title: text(title, 256), icon: text(icon, 64), width: size(width), height: size(height),
+            PluginWindows.open(service, adapter, box, {title: text(title, 256), icon: text(icon, 64), width: size(width), height: size(height),
                     resizable: resizable === true, minWidth: least(minWidth, size(width)), minHeight: least(minHeight, size(height))},
                 session => viewOf(session, "window", name.slice(0, 256), null, {buttons: EmptyProcedure, output: EmptyProcedure, close: EmptyExec}))
         }

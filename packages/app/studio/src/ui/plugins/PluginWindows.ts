@@ -1,14 +1,16 @@
 import {Func, Terminator, UUID} from "@opendaw/lib-std"
-import {SchemaBox} from "@opendaw/lib-box"
+import {DeviceSchemaBox} from "@opendaw/lib-box"
+import {PluginDeviceAdapter} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {FloatingWindow, FloatingWindowHandle} from "@/ui/components/FloatingWindow"
+import {PluginWindowPresets} from "@/ui/plugins/PluginWindowPresets"
 
 // A plugin's window of one device: brought to front when it is open, closed with the device or the project
 export namespace PluginWindows {
     const windows = UUID.newSet<{ uuid: UUID.Bytes, handle: FloatingWindowHandle }>(entry => entry.uuid)
 
-    export const open = (service: StudioService, box: SchemaBox,
+    export const open = (service: StudioService, adapter: PluginDeviceAdapter, box: DeviceSchemaBox,
                          {title, icon, width, height, resizable, minWidth, minHeight}: {
                              title: string, icon: string, width: number, height: number,
                              resizable?: boolean, minWidth?: number, minHeight?: number
@@ -22,7 +24,7 @@ export namespace PluginWindows {
         const session = new Terminator()
         const handle = FloatingWindow({
             title, icon: IconSymbol.fromName(icon), width, height, minWidth, minHeight, resizable: resizable === true,
-            onClose: () => session.terminate()
+            controls: PluginWindowPresets({lifecycle: session, service, adapter, box}), onClose: () => session.terminate()
         }, content(session))
         session.ownAll(
             box.subscribeDeletion(() => handle.close()),

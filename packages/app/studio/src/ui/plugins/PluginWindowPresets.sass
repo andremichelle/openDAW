@@ -1,0 +1,19 @@
+component
+  display: flex
+  align-items: center
+  min-width: 0
+  cursor: default
+
+  &.hidden
+    display: none
+
+  > button.preset
+    column-gap: 0.375em
+    min-width: 0
+    font-size: 0.875em
+
+    > span
+      max-width: 16em
+      overflow: hidden
+      text-overflow: ellipsis
+      white-space: nowrap
