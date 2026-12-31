@@ -23,7 +23,7 @@ type Construct = {
     box: DeviceSchemaBox
 }
 
-// the preset menu of the device's header with the current preset's name, and the steps, for the title bar of its window
+// the current preset's name, the steps and the preset menu of the device's header, for the title bar of its window
 export const PluginWindowPresets = ({lifecycle, service, adapter, box}: Construct): HTMLElement => {
     const {project, presets} = service
     const {type} = adapter
@@ -33,12 +33,13 @@ export const PluginWindowPresets = ({lifecycle, service, adapter, box}: Construc
     const name: HTMLElement = <span/>
     const element: HTMLElement = (
         <div className={className}>
+            {name}
+            <PluginPresetSteps lifecycle={lifecycle} project={project} presets={presets} adapter={adapter} box={box}/>
             <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
-                DevicePresetMenu.populate(parent, {service, adapter, category: type, deviceKey, color}))} horizontal="right" className="preset" appearance={{color, tooltip: "Load preset"}}>
-                {name}
+                DevicePresetMenu.populate(parent, {service, adapter, category: type, deviceKey, color}))}
+                        appearance={{color, tooltip: "Load preset"}}>
                 <Icon symbol={IconSymbol.Folder}/>
             </MenuButton>
-            <PluginPresetSteps lifecycle={lifecycle} project={project} presets={presets} adapter={adapter} box={box}/>
         </div>
     )
     element.style.color = color.toString()

@@ -27,12 +27,27 @@ component
     outline: none // Dragging.attach focuses the target, no focus ring on the header
     @include colors.panel-background-bright
 
-    > span
-      flex: 1
-      font-size: 0.875em
-      white-space: nowrap
-      overflow: hidden
-      text-overflow: ellipsis
+    > div
+      display: flex
+      align-items: center
+      gap: 0.375em
+
+    > div.title
+      flex: 1 1 0
+      min-width: 0
+
+      > span
+        font-size: 0.875em
+        white-space: nowrap
+        overflow: hidden
+        text-overflow: ellipsis
+
+    > div.tools
+      flex: none
+      justify-content: flex-end
+
+    > div.controls + div.tools
+      flex: 1 0 0
 
     span.zoom
       font-size: 0.875em

@@ -30,7 +30,7 @@ type Construct = {
     minHeight?: int
     adjust?: Func<Size, Promise<Size>>
     popoutable?: boolean
-    // beside the title
+    // in the middle of the header
     controls?: JsxValue
     onClose?: Exec
 }
@@ -96,34 +96,38 @@ export const FloatingWindow = ({
     const zoomLabel: HTMLElement = <span className="zoom"/>
     const header: HTMLElement = (
         <header>
-            {isDefined(icon) && <Icon symbol={icon}/>}
-            <span>{title}</span>
-            {controls}
-            {zoomable && (
-                <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(
-                    ...(zoomLevels ?? []).map(level => MenuItem.default({
-                        label: `${Math.round(level * 100)}%`,
-                        checked: Math.abs(zoom.getValue() - level) < 1e-3
-                    }).setTriggerProcedure(() => setZoom(level)))))}
-                            appearance={{color: Colors.shadow, tinyTriangle: true, tooltip: "Zoom"}}>
-                    {zoomLabel}
-                </MenuButton>
-            )}
-            {popoutable !== false && (
-                <Button lifecycle={lifecycle} onClick={() => togglePopout()}
-                        appearance={{color: Colors.shadow, tooltip: () => popout.nonEmpty() ? "Back into the studio" : "Popout into new browser window"}}>
-                    <Icon symbol={IconSymbol.Popout}/>
+            <div className="title">
+                {isDefined(icon) && <Icon symbol={icon}/>}
+                <span>{title}</span>
+            </div>
+            {isDefined(controls) && <div className="controls">{controls}</div>}
+            <div className="tools">
+                {zoomable && (
+                    <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(
+                        ...(zoomLevels ?? []).map(level => MenuItem.default({
+                            label: `${Math.round(level * 100)}%`,
+                            checked: Math.abs(zoom.getValue() - level) < 1e-3
+                        }).setTriggerProcedure(() => setZoom(level)))))}
+                                appearance={{color: Colors.shadow, tinyTriangle: true, tooltip: "Zoom"}}>
+                        {zoomLabel}
+                    </MenuButton>
+                )}
+                {popoutable !== false && (
+                    <Button lifecycle={lifecycle} onClick={() => togglePopout()}
+                            appearance={{color: Colors.shadow, tooltip: () => popout.nonEmpty() ? "Back into the studio" : "Popout into new browser window"}}>
+                        <Icon symbol={IconSymbol.Popout}/>
+                    </Button>
+                )}
+                {resizable !== false && (
+                    <Button lifecycle={lifecycle} onClick={() => resetSize()}
+                            appearance={{color: Colors.shadow, tooltip: "Default size"}}>
+                        <Icon symbol={IconSymbol.ZoomFit}/>
+                    </Button>
+                )}
+                <Button lifecycle={lifecycle} onClick={() => close()} appearance={{color: Colors.shadow, tooltip: "Close"}}>
+                    <Icon symbol={IconSymbol.Close}/>
                 </Button>
-            )}
-            {resizable !== false && (
-                <Button lifecycle={lifecycle} onClick={() => resetSize()}
-                        appearance={{color: Colors.shadow, tooltip: "Default size"}}>
-                    <Icon symbol={IconSymbol.ZoomFit}/>
-                </Button>
-            )}
-            <Button lifecycle={lifecycle} onClick={() => close()} appearance={{color: Colors.shadow, tooltip: "Close"}}>
-                <Icon symbol={IconSymbol.Close}/>
-            </Button>
+            </div>
         </header>
     )
     const body: HTMLElement = <div className="body">{children}<div className="shield"/></div>
