@@ -163,8 +163,9 @@ const byRelevance = (query: string) => (left: DeviceEntry, right: DeviceEntry): 
     || DeviceCatalog.rankOf[left.kind] - DeviceCatalog.rankOf[right.kind]
     || DeviceCatalog.compare(left, right)
 
-// below the app header down to the device panel at its usual height (unfolded layers do not count), so the auditioned device stays in sight, at least three entries
-// high (then over the panel, within the window), placed again whenever the window, header or panel resizes
+// below the app header down to the device panel, so the auditioned device stays in sight, at least three entries
+// high (then over the panel, within the window), placed again whenever the window, header or panel resizes,
+// a panel grown by unfolded layers counts with its usual height
 const followLayout = (service: StudioService, dialog: HTMLDialogElement, list: HTMLElement): Terminable => {
     const chrome = {height: MinHeight - ListPadding - VisibleEntries * EntryHeight}
     const usualPanelHeight = (): number => service.panelLayout.getByType(PanelType.DevicePanel).panelState.mapOr(({constrains}) =>
