@@ -13,6 +13,7 @@ Frequency Split, Stereo Split, Mid/Side, FX Composite, Instrument Composite and 
 - `LayerUnfolding` (on `StudioService`) holds the uuids of the unfolded composites. It is view state, not saved and not part of undo.
 - `LayerBranches` mounts one `LayerBranch` per unfolded composite of a host. `DevicePanel` and `CompositeOverviewRow` both use it, which is what makes nesting work. The rows are those of All Layers, moved to `CompositeOverviewRows`.
 - The panel grows with its content (`PanelContent.growth`) up to 70% of the workspace, then scrolls. The root chain stays in the vertical centre.
+- The device browser keeps the size it has with the panel at its usual height, so it covers part of the unfolded layers.
 - A click on a layer's device line scrolls to that layer when the composite is unfolded, otherwise it opens the layer as before.
 
 ## Performance
