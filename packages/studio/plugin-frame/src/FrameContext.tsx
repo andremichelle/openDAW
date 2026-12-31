@@ -246,8 +246,9 @@ export namespace FrameContext {
                         if (kind === "soundfont") {return drops.samples([], EmptyProcedure)}
                         drops.samples(files, locate(event))
                     }),
-                window: ({title, icon, width, height}, content) =>
-                    send({type: "window", name: exportOf(content), title, icon, width, height}),
+                window: ({title, icon, width, height, resizable, minWidth, minHeight}, content) =>
+                    send({type: "window", name: exportOf(content), title, icon, width, height,
+                        resizable: resizable === true, minWidth: minWidth ?? 0, minHeight: minHeight ?? 0}),
                 header: element => {if (root) {overlays.header(element)}},
                 presetSteps: () => {if (root) {send({type: "preset-steps"})}},
                 sampleSource: (element, pointer) => {

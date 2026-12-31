@@ -53,7 +53,10 @@ export namespace PluginManifests {
             }
             if (type === "random") {return {type, min: number("min"), max: number("max")}}
             const target = field(entry, "target")
-            if (type === "refer" && typeof target === "string") {return {type, target}}
+            const at = field(entry, "field")
+            if (type === "refer" && typeof target === "string" && (!isDefined(at) || typeof at === "string")) {
+                return {type, target, ...(typeof at === "string" ? {field: at} : {})}
+            }
             return panic(`plugin.json: create '${path}' is no value, init, random or refer`)
         }
         return Object.fromEntries(Object.entries(Object(value)).map(([path, entry]) => [path, valueOf(path, entry)]))
@@ -65,9 +68,11 @@ export namespace PluginManifests {
         return value.map((entry: unknown): PluginCreateBox => {
             const box = field(entry, "box")
             const into = field(entry, "into")
+            const id = field(entry, "id")
+            if (isDefined(id) && typeof id !== "string") {return panic("plugin.json: the id of a createBoxes entry must be a text")}
             const values = createOf(field(entry, "values"))
             return typeof box === "string" && typeof into === "string"
-                ? {box, into, ...(isDefined(values) ? {values} : {})}
+                ? {box, into, ...(typeof id === "string" ? {id} : {}), ...(isDefined(values) ? {values} : {})}
                 : panic("plugin.json: a createBoxes entry needs a box and the field it goes into")
         })
     }

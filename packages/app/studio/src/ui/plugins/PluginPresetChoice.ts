@@ -1,7 +1,8 @@
 import {Exec, isDefined, Notifier, Option, Optional, RuntimeNotifier, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
 import {deferNextFrame} from "@opendaw/lib-dom"
-import {DeviceSchemaBox, Propagation} from "@opendaw/lib-box"
-import {DeviceBoxAdapter, PluginDeviceKey, PluginPreset, PluginPresetFile, PluginPresets} from "@opendaw/studio-adapters"
+import {Runtime} from "@opendaw/lib-runtime"
+import {DeviceSchemaBox, Propagation, Update} from "@opendaw/lib-box"
+import {DeviceBoxAdapter, PluginBoxNames, PluginDeviceKey, PluginPreset, PluginPresetFile, PluginPresets} from "@opendaw/studio-adapters"
 import {PluginPresetFiles, PresetEntry, Project} from "@opendaw/studio-core"
 import {DeviceStates} from "@/ui/browse/DeviceStates"
 import type {PresetService} from "@/ui/browse/PresetService"
@@ -106,9 +107,19 @@ export namespace PluginPresetChoice {
     // when the current preset or the list may have changed, once per frame
     export const catchupAndSubscribe = ({presets, box}: Construct, observer: Exec): Subscription => {
         const deferred = deferNextFrame(observer)
+        // comparing thousands of boxes takes long, so it waits for the end of a drag
+        const settled = Runtime.debounce(() => {if (box.isAttached()) {deferred.request()}}, 100)
         observer()
         return Terminable.many(
             box.graph.subscribeVertexUpdates(Propagation.Children, box.address, () => deferred.request()),
+            // the plugin's other boxes are part of the sound, one that is gone is told by its name
+            box.graph.subscribeToAllUpdates({
+                onUpdate: (update: Update) => {
+                    const name = update.type === "new" || update.type === "delete" ? update.name
+                        : box.graph.findBox(update.address.uuid).mapOr(other => other.name, "")
+                    if (name !== box.name && name.includes(":") && PluginBoxNames.pluginIdOf(name) === PluginBoxNames.pluginIdOf(box.name)) {settled()}
+                }
+            }),
             notifier.subscribe(other => {if (other === box) {deferred.request()}}),
             ...[presets.userIndex, presets.cloudIndex, presets.communityIndex].map(index => index.subscribe(() => deferred.request())),
             deferred)

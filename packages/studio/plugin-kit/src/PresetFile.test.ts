@@ -2,7 +2,11 @@ import {describe, expect, it} from "vitest"
 import {PresetFile} from "./PresetFile"
 
 const NAME = "acme.presets:DeviceBox"
-const schema = [{class: {name: "acme.presets:LaneBox", fields: {}}}, {
+const LANE = "acme.presets:LaneBox"
+const schema = [{class: {name: LANE, fields: {
+    1: {type: "pointer", name: "device", mandatory: true}, 2: {type: "int32", name: "index", constraints: "index"},
+    3: {type: "float32", name: "depth", constraints: "unipolar"}, 4: {type: "field", name: "input"}
+}}}, {
     class: {
         name: NAME, fields: {
             1: {type: "pointer", name: "host"}, 3: {type: "string", name: "label"},
@@ -51,4 +55,19 @@ describe("PresetFile", () => {
         ["no presets", {presets: []}, /must hold a list 'presets'/],
         ["another shape", [], /must be an object/]
     ])("refuses %s", (_, file, reason) => {expect(() => check(file)).toThrow(reason)})
+    const id = "0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f1"
+    const boxes = (name: string, fields: object, uuid: string = id): object => one({}, {boxes: {[uuid]: {name, fields}}})
+    it("takes the plugin's other boxes as a graph writes them", () => {
+        const file = boxes(LANE, {1: `${id}/20`, 2: 0, 3: 0.5})
+        expect(check(file)).toBe(file)
+    })
+    it.each<[string, unknown, RegExp]>([
+        ["a box of another plugin", boxes("other:Box", {}), /declares no other box 'other:Box'/],
+        ["the device itself", boxes(NAME, {}), /declares no other box/],
+        ["a value outside its range", boxes(LANE, {1: `${id}/20`, 3: 2}), /field 3 of acme.presets:LaneBox is 2, allowed is 0 to 1/],
+        ["a field that is not there", boxes(LANE, {1: `${id}/20`, 9: 2}), /field 9 of .* is not in schema.json/],
+        ["a pointer that is no address", boxes(LANE, {1: 20}), /field 1 of .* must be an address/],
+        ["a missing pointer", boxes(LANE, {}), /needs its pointer 'device'/],
+        ["an id that is none", boxes(LANE, {1: `${id}/20`}, "x"), /'x' is no uuid/]
+    ])("refuses %s in a box", (_, file, message) => {expect(() => check(file)).toThrow(message)})
 })

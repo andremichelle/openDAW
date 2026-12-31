@@ -9,7 +9,10 @@ export namespace PluginWindows {
     const windows = UUID.newSet<{ uuid: UUID.Bytes, handle: FloatingWindowHandle }>(entry => entry.uuid)
 
     export const open = (service: StudioService, box: SchemaBox,
-                         {title, icon, width, height}: { title: string, icon: string, width: number, height: number },
+                         {title, icon, width, height, resizable, minWidth, minHeight}: {
+                             title: string, icon: string, width: number, height: number,
+                             resizable?: boolean, minWidth?: number, minHeight?: number
+                         },
                          content: Func<Terminator, HTMLElement>): void => {
         const existing = windows.opt(box.address.uuid)
         if (existing.nonEmpty()) {
@@ -18,7 +21,7 @@ export namespace PluginWindows {
         }
         const session = new Terminator()
         const handle = FloatingWindow({
-            title, icon: IconSymbol.fromName(icon), width, height, resizable: false,
+            title, icon: IconSymbol.fromName(icon), width, height, minWidth, minHeight, resizable: resizable === true,
             onClose: () => session.terminate()
         }, content(session))
         session.ownAll(

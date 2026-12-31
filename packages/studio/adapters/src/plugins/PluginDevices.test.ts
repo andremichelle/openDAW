@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {Option, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {
     BooleanField,
     BoxGraph,
@@ -12,7 +12,10 @@ import {
 } from "@opendaw/lib-box"
 import {GrooveShuffleBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
+import {PluginBoxes} from "./PluginBoxes"
+import {PluginCatalogue} from "./PluginCatalogue"
 import {PluginDevices} from "./PluginDevices"
+import {PluginManifests} from "./PluginManifests"
 
 SchemaRegistry.register({
     type: "box", tags: {type: "device", "device-type": "audio-effect"},
@@ -66,4 +69,46 @@ describe("PluginDevices.applyCreate", () => {
         expect(() => PluginDevices.applyCreate(box, {groove: {type: "refer", target: "tempo"}}, {})).toThrow(/no project box 'tempo'/)
         expect(() => PluginDevices.applyCreate(box, {on: {type: "refer", target: "groove"}}, {groove: box})).toThrow(/is no pointer/)
     })
+})
+
+describe("PluginDevices with createBoxes", () => {
+    const [DEVICE, PART] = ["acme.parts:PartsDeviceBox", "acme.parts:PartBox"]
+    const schema = {
+        type: "box", tags: {type: "device", "device-type": "audio-effect"},
+        class: {name: DEVICE, fields: {
+            1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true},
+            2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
+            4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
+            10: {type: "field", name: "parts", pointerRules: {accepts: ["ModuleCollection"], mandatory: false}}
+        }}
+    }
+    const part = {type: "box", class: {name: PART, fields: {
+        1: {type: "pointer", name: "device", pointerType: "ModuleCollection", mandatory: true},
+        2: {type: "int32", name: "index", constraints: "index", unit: ""},
+        3: {type: "pointer", name: "next", pointerType: "VoltageConnection", mandatory: false},
+        10: {type: "field", name: "slot", pointerRules: {accepts: ["VoltageConnection"], mandatory: false}}
+    }}}
+    const source = (createBoxes: unknown) => ({
+        id: "acme.parts", key: "Parts", version: "1.0.0", kind: "audio-effect", name: "Parts", icon: "Waveform", brief: "Parts",
+        description: "Has parts", manual: "", tags: ["utility"], boxType: DEVICE, module: "acme_parts.wasm", schema, boxes: [part], createBoxes
+    })
+
+    it("connects the boxes a device starts with by their ids", () => {
+        const manifest = PluginManifests.parse(source([
+            {box: PART, into: "parts", id: "first"},
+            {box: PART, into: "parts", values: {next: {type: "refer", target: "first", field: "slot"}}}
+        ]))
+        ;[manifest.schema ?? {}, ...(manifest.boxes ?? [])].forEach(entry => SchemaRegistry.register(entry))
+        PluginCatalogue.add(manifest, source(manifest.createBoxes))
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const host = GrooveShuffleBox.create(graph, UUID.generate())
+        const device = PluginDevices.createEffect(graph, DEVICE, UUID.generate())
+        PluginDevices.appendCreateBoxes(graph, device, {groove: host})
+        const [first, second] = PluginBoxes.collect(PluginBoxes.fieldAt(device, "parts"))
+        const target = asInstanceOf(PluginBoxes.fieldAt(second, "next"), PointerField).targetVertex.unwrap("next")
+        expect([target.box, target.address.fieldKeys[0]]).toEqual([first, 10])
+    })
+    it.each([[{id: 3}], [{values: {next: {type: "refer", target: "first", field: 10}}}]])("refuses %j", entry =>
+        expect(() => PluginManifests.parse(source([{box: PART, into: "parts", ...entry}]))).toThrow(/plugin.json/))
 })

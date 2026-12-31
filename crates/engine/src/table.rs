@@ -9,10 +9,11 @@
 //! them during render without a copy of its own.
 
 use alloc::boxed::Box;
+use alloc::collections::BTreeMap;
 use alloc::rc::Rc;
 use alloc::vec::Vec;
 use core::cell::Cell;
-use abi::{TableColumn, TABLE_NONE, TABLE_SAMPLE, TABLE_TARGET};
+use abi::{TableColumn, TABLE_BOX, TABLE_NONE, TABLE_SAMPLE, TABLE_TARGET, TABLE_TARGET_KEY};
 use boxgraph::address::{Address, Uuid};
 use boxgraph::field::FieldValue;
 use boxgraph::subscription::{Propagation, SubscriptionId};
@@ -38,6 +39,7 @@ struct ObservedTable {
 /// A device's observed tables, in the order it declared them (the index is the id it got back).
 pub(crate) struct TableBinding {
     tables: Vec<ObservedTable>,
+    ids: BTreeMap<Uuid, u32>, // the numbers of `TABLE_BOX`, in the order the boxes were seen
     // set while (re)subscribing: a subscription's catch-up must not re-enqueue the unit (no reconcile loop)
     muted: Rc<Cell<bool>>,
     signal: Rc<dyn Fn()>
@@ -64,7 +66,7 @@ impl Engine {
             tables.push(table);
         }
         muted.set(false);
-        let mut binding = TableBinding {tables, muted, signal};
+        let mut binding = TableBinding {tables, ids: BTreeMap::new(), muted, signal};
         for id in 0..binding.tables.len() {
             self.deliver_table(device_uuid, reg, state_ptr, &mut binding, id);
         }
@@ -96,6 +98,7 @@ impl Engine {
         };
         for child in self.table_children(device_uuid, &table.obs) {
             for column in &table.obs.columns {
+                if column.kind == TABLE_BOX && column.key == 0 {continue} // a box never changes its id
                 let address = Address::of(child, alloc::vec![column.key]);
                 let notify = changed(column.kind != abi::TABLE_VALUE);
                 subs.push(self.graph.subscribe_vertex(Propagation::This, address.clone(),
@@ -110,7 +113,7 @@ impl Engine {
         subs
     }
 
-    fn table_words(&self, device_uuid: Uuid, obs: &TableObs) -> (Vec<u32>, u32) {
+    fn table_words(&self, device_uuid: Uuid, obs: &TableObs, ids: &mut BTreeMap<Uuid, u32>) -> (Vec<u32>, u32) {
         let children = self.table_children(device_uuid, obs);
         let mut words = Vec::with_capacity(children.len() * obs.columns.len());
         for child in &children {
@@ -125,6 +128,13 @@ impl Engine {
                         .and_then(|target| self.graph.field_value(&Address::of(target.uuid, alloc::vec![column.target_key])))
                         .and_then(FieldValue::as_int32)
                         .map_or(TABLE_NONE, |value| value as u32),
+                    TABLE_BOX => {
+                        let found = if column.key == 0 {Some(*child)} else {self.graph.target_of(&address).map(|target| target.uuid)};
+                        let next = ids.len() as u32;
+                        found.map_or(TABLE_NONE, |uuid| *ids.entry(uuid).or_insert(next))
+                    }
+                    TABLE_TARGET_KEY => self.graph.target_of(&address)
+                        .map_or(TABLE_NONE, |target| target.field_keys.first().map_or(0, |key| *key as u32)),
                     _ => match self.graph.field_value(&address) {
                         Some(FieldValue::Int32(value)) => *value as u32,
                         Some(FieldValue::Float32(value)) => value.to_bits(),
@@ -139,7 +149,7 @@ impl Engine {
 
     // The device gets the new words BEFORE the old ones are dropped, it never holds a dangling table.
     fn deliver_table(&mut self, device_uuid: Uuid, reg: DeviceReg, state_ptr: u32, binding: &mut TableBinding, id: usize) {
-        let (words, rows) = self.table_words(device_uuid, &binding.tables[id].obs);
+        let (words, rows) = self.table_words(device_uuid, &binding.tables[id].obs, &mut binding.ids);
         let columns = binding.tables[id].obs.columns.len() as u32;
         call_device_table_changed(reg.table_changed_index, state_ptr, id as u32, &words, rows, columns);
         binding.tables[id].words = words;
@@ -336,6 +346,35 @@ mod tests {
         Fixture::new(vec![device(), zone(ZONE_A, true, None, None, i32::MAX, 0.0, false)],
             vec![obs(ZONES, vec![TableColumn::value(KEY_LOW)])]);
         assert_eq!(take()[0].words, vec![i32::MAX as u32]);
+    }
+
+    #[test]
+    fn a_pointer_to_a_field_delivers_the_key_of_the_field_and_follows_it() {
+        let mut fixture = Fixture::new(vec![
+            device(), zone(ZONE_A, true, None, Some(GROUP_A), 0, 0.0, false), zone(ZONE_B, true, None, None, 0, 0.0, false), group(GROUP_A, true, 7, 0)
+        ], vec![obs(ZONES, vec![TableColumn::target(GROUP, GROUP_INDEX), TableColumn::target_field(GROUP)])]);
+        assert_eq!(take()[0].words, vec![7, 2, TABLE_NONE, TABLE_NONE], "the box by its number, the slot by its key");
+        fixture.point(ZONE_A, GROUP, group_address(GROUP_A), Some(Address::of(GROUP_A, vec![GROUP_INDEX])));
+        assert_eq!(fixture.flush()[0].words, vec![7, 3, TABLE_NONE, TABLE_NONE], "another slot of the same box");
+        fixture.point(ZONE_A, GROUP, Some(Address::of(GROUP_A, vec![GROUP_INDEX])), Some(Address::of(GROUP_A, vec![])));
+        assert_eq!(fixture.flush()[0].words, vec![7, 0, TABLE_NONE, TABLE_NONE], "the box itself is 0");
+    }
+
+    #[test]
+    fn a_box_keeps_its_number_in_every_table_while_others_come_and_go() {
+        let mut fixture = Fixture::new(vec![
+            device(), zone(ZONE_A, false, None, Some(GROUP_A), 0, 0.0, false), zone(ZONE_B, true, None, Some(GROUP_A), 0, 0.0, false),
+            zone(ZONE_C, true, None, None, 0, 0.0, false), group(GROUP_A, true, 7, 0)
+        ], vec![obs(GROUPS, vec![TableColumn::id()]), obs(ZONES, vec![TableColumn::id(), TableColumn::target_id(GROUP)])]);
+        let first = take();
+        assert_eq!((first[0].words.clone(), first[1].words.clone()), (vec![0], vec![1, 0, 2, TABLE_NONE]));
+        // sorts before the others, takes a new number
+        fixture.point(ZONE_A, OWNER, None, zones_hub());
+        assert_eq!(fixture.flush()[0].words, vec![3, 0, 1, 0, 2, TABLE_NONE]);
+        fixture.point(ZONE_B, OWNER, zones_hub(), None);
+        assert_eq!(fixture.flush()[0].words, vec![3, 0, 2, TABLE_NONE]);
+        fixture.point(ZONE_B, OWNER, None, zones_hub());
+        assert_eq!(fixture.flush()[0].words, vec![3, 0, 1, 0, 2, TABLE_NONE], "back with the number it had");
     }
 
     #[test]

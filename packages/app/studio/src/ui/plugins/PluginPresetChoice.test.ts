@@ -174,4 +174,56 @@ describe("PluginPresetChoice", () => {
         setDepth(depths.a)
         expect(nameOf()).toBe("Mine")
     })
+    it("hears of changes in the plugin's other boxes and marks them", async () => {
+        const [DEVICE, LANE] = ["acme.lanes:LanesDeviceBox", "acme.lanes:LaneBox"]
+        SchemaRegistry.register({
+            type: "box", tags: {type: "device", "device-type": "audio-effect"},
+            class: {name: DEVICE, fields: {
+                1: {type: "pointer", name: "host", pointerType: Pointers.AudioEffectHost, mandatory: true},
+                2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
+                4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
+                10: {type: "field", name: "lanes", pointerRules: {accepts: [Pointers.ModuleCollection], mandatory: false}}
+            }}
+        })
+        SchemaRegistry.register({type: "box", class: {name: LANE, fields: {
+            1: {type: "pointer", name: "device", pointerType: Pointers.ModuleCollection, mandatory: true},
+            2: {type: "int32", name: "index", constraints: "index", unit: ""},
+            3: {type: "float32", name: "depth", value: 0.7, constraints: "unipolar", unit: ""}
+        }}})
+        const {construct, boxGraph, primaryAudioUnitBox, modify} = create([])
+        const devices: Array<EffectDeviceSchemaBox> = []
+        modify(() => devices.push(PluginDevices.createEffect(boxGraph, DEVICE, UUID.generate(), box => box.host.refer(primaryAudioUnitBox.audioEffects))))
+        const [box] = devices
+        const lane = (uuid: string, index: number) => [uuid, {name: LANE, fields: {1: "00000000-0000-4000-8000-000000000000/10", 2: index}}]
+        const lanes = PluginPresets.parse({presets: [{name: "Two", values: {}, boxes: Object.fromEntries([
+            lane("0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f1", 0), lane("0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f2", 1)])}]})
+        const files = vi.spyOn(PluginPresetFiles, "of").mockReturnValue(Option.wrap(lanes))
+        const own = {...construct, adapter: {type: "audio-effect", box}, box} as unknown as PluginPresetChoice.Construct
+        const now = () => PluginPresetChoice.nameOf(own).unwrapOrUndefined()
+        await PluginPresetChoice.step(own, 1)
+        expect(now()).toBe("Two")
+        const frames: Array<Exec> = []
+        const once = vi.spyOn(AnimationFrame, "once").mockImplementation(exec => {frames.push(exec)})
+        const heard = vi.fn()
+        const subscription = PluginPresetChoice.catchupAndSubscribe(own, heard)
+        const [first, second] = PluginBoxes.collect(PluginBoxes.fieldAt(box, "lanes"))
+        vi.useFakeTimers()
+        const flush = () => {
+            vi.advanceTimersByTime(100)
+            frames.splice(0).forEach(exec => exec())
+        }
+        modify(() => asInstanceOf(PluginBoxes.fieldAt(first, "depth"), PrimitiveField).setValue(0.2 as never))
+        flush()
+        expect([heard.mock.calls.length, now()]).toEqual([2, "Two *"])
+        modify(() => asInstanceOf(PluginBoxes.fieldAt(first, "depth"), PrimitiveField).setValue(0.7 as never))
+        flush()
+        expect([heard.mock.calls.length, now()]).toEqual([3, "Two"])
+        modify(() => PluginBoxes.remove(second))
+        flush()
+        expect([heard.mock.calls.length, now()]).toEqual([4, "Two *"])
+        subscription.terminate()
+        vi.useRealTimers()
+        once.mockRestore()
+        files.mockRestore()
+    })
 })

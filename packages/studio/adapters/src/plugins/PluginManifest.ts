@@ -15,16 +15,18 @@ export type PluginShortcut = {
     readonly description: string
 }
 
-/** by field path: a value, a reset value, a random integer from min up to max (excluded), or a project box the host names */
+/** by field path: a value, a reset value, a random integer from min up to max (excluded), or a box: one the host names, `device` or an earlier entry's id */
 export type PluginCreateValue = number | boolean | string
     | { readonly type: "init", readonly value: number | boolean | string }
     | { readonly type: "random", readonly min: number, readonly max: number }
-    | { readonly type: "refer", readonly target: string }
+    | { readonly type: "refer", readonly target: string, readonly field?: string }
 
 /** one of the plugin's own boxes a new device starts with, appended to the device's field `into` */
 export type PluginCreateBox = {
     /** the name of the box type */
     readonly box: string
+    /** the name later entries refer to it by */
+    readonly id?: string
     /** the path of the collection field of the device box */
     readonly into: string
     /** the values of its fields by path */

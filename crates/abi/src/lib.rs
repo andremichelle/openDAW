@@ -1021,6 +1021,10 @@ pub const TABLE_VALUE: u16 = 0;
 pub const TABLE_SAMPLE: u16 = 1;
 /// A column with a pointer to another box: that box's int field `target_key`, [`TABLE_NONE`] while it has no target.
 pub const TABLE_TARGET: u16 = 2;
+/// A column with a pointer to a field of another box: the key of that field (of the outermost one when it is nested), 0 for the box itself, [`TABLE_NONE`] while it has no target.
+pub const TABLE_TARGET_KEY: u16 = 3;
+/// A column with a number for a box, the same in all tables of the device: the child itself with key 0, else the box a pointer refers to.
+pub const TABLE_BOX: u16 = 4;
 /// The word of a pointer column with no target, and of a value column whose field does not exist.
 pub const TABLE_NONE: u32 = u32::MAX;
 
@@ -1037,12 +1041,16 @@ impl TableColumn {
     pub const fn value(key: u16) -> Self {Self {key, kind: TABLE_VALUE, target_key: 0}}
     pub const fn sample(key: u16) -> Self {Self {key, kind: TABLE_SAMPLE, target_key: 0}}
     pub const fn target(key: u16, target_key: u16) -> Self {Self {key, kind: TABLE_TARGET, target_key}}
+    pub const fn target_field(key: u16) -> Self {Self {key, kind: TABLE_TARGET_KEY, target_key: 0}}
+    pub const fn id() -> Self {Self {key: 0, kind: TABLE_BOX, target_key: 0}}
+    pub const fn target_id(key: u16) -> Self {Self {key, kind: TABLE_BOX, target_key: 0}}
 }
 
 /// Follows the child boxes under one of this device's hub fields at `hub_path`, for example `[10]`, as a table:
 /// one row per child, one 32 bit word per column. Returns an id that `table_changed` gets with a new table at
 /// the start and whenever a child joins, leaves or changes, once per edit and never during rendering. Rows are
-/// sorted by the children's uuid, so a device that needs an order reads it from a column. Call it from `init`.
+/// sorted by the children's uuid, so a device that needs an order reads it from a column, and one that has to know
+/// a child again asks for its [`TableColumn::id`]. Call it from `init`.
 /// Native builds return 0.
 #[inline]
 pub fn observe_table(hub_path: &[u16], columns: &[TableColumn]) -> u32 {
@@ -2572,7 +2580,7 @@ mod groove_tests {
 mod table_tests {
     //! The device side of an observed table: cells are read back as the type the device knows the column has,
     //! pointer cells report unbound, and the column layout the host reads is three `u16` as written.
-    use super::{Table, TableColumn, TABLE_NONE, TABLE_SAMPLE, TABLE_TARGET, TABLE_VALUE};
+    use super::{Table, TableColumn, TABLE_BOX, TABLE_NONE, TABLE_SAMPLE, TABLE_TARGET, TABLE_TARGET_KEY, TABLE_VALUE};
 
     #[test]
     fn an_empty_table_has_no_rows() {
@@ -2651,6 +2659,9 @@ mod table_tests {
         assert_eq!(TableColumn::value(10), TableColumn {key: 10, kind: TABLE_VALUE, target_key: 0});
         assert_eq!(TableColumn::sample(2), TableColumn {key: 2, kind: TABLE_SAMPLE, target_key: 0});
         assert_eq!(TableColumn::target(3, 4), TableColumn {key: 3, kind: TABLE_TARGET, target_key: 4});
+        assert_eq!(TableColumn::target_field(3), TableColumn {key: 3, kind: TABLE_TARGET_KEY, target_key: 0});
+        assert_eq!(TableColumn::id(), TableColumn {key: 0, kind: TABLE_BOX, target_key: 0});
+        assert_eq!(TableColumn::target_id(3), TableColumn {key: 3, kind: TABLE_BOX, target_key: 0});
     }
 
     #[test]

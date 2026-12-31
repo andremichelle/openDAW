@@ -322,8 +322,8 @@ export class PresetService {
         this.#cursors.set(cursorKey, identityOf(entry))
     }
 
-    // A plugin whose sound lies in its values alone keeps its device, as with the presets it brings along: its window stays
-    // open and its automation stays. Not when the device or the preset has more (samples, modulators, boxes of its own)
+    // A plugin whose sound lies in its values and its own boxes keeps its device, as with the presets it brings along: its window
+    // stays open and its automation stays. Not when the device or the preset has more (samples, modulators)
     async #applyInPlace(adapter: DeviceBoxAdapter, {category}: PresetEntry, bytes: ArrayBuffer): Promise<boolean> {
         const {box} = adapter
         if (category !== "instrument" && category !== "audio-effect" && category !== "midi-effect") {return false}
@@ -331,7 +331,7 @@ export class PresetService {
         const source = PresetDecoder.readDevice(bytes, category).unwrapOrUndefined()
         if (PluginBoxNames.isUnversioned(box.name) && source?.name !== box.name) {return false}
         if (!(source instanceof DeviceSchemaBox) || PluginBoxNames.plainOf(source.name) !== PluginBoxNames.plainOf(box.name)) {return false}
-        if ([source, box].some(device => TransferUtils.deviceDependencies(device).length > 0)) {return false}
+        if ([source, box].some(device => !PluginPresets.isSelfContained(device, TransferUtils.deviceDependencies(device)))) {return false}
         const converted = await Promises.tryCatch(PluginUpdates.convert(source, box.name))
         if (!box.isAttached()) {return true}
         if (converted.status === "rejected") {

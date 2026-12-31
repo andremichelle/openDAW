@@ -67,6 +67,31 @@ export namespace PresetFile {
         if (!known.includes(key)) {fail(`${where} has an unknown key '${key}' (known are ${known.join(", ")})`)}
     })
 
+    // as BoxGraph.toJSON writes them: {uuid: {name, fields: {key: value}}}, a pointer is an address "uuid/key"
+    const checkBoxes = (where: string, boxes: unknown, others: ReadonlyMap<string, Json>): void => {
+        if (!isRecord(boxes)) {return fail(`${where}: 'boxes' must hold boxes by their id`)}
+        Object.entries(boxes).forEach(([uuid, entry]) => {
+            if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(uuid)) {fail(`${where}: '${uuid}' is no uuid`)}
+            if (!isRecord(entry) || !isRecord(entry.fields)) {return fail(`${where}: box ${uuid} needs a name and fields`)}
+            const name = String(entry.name)
+            const fields = others.get(name) ?? fail(`${where}: schema.json declares no other box '${name}'`)
+            const given = entry.fields
+            Object.entries(given).forEach(([key, value]) => {
+                const field = fields[key]
+                const at = `${where}: field ${key} of ${name}`
+                if (!isRecord(field)) {return fail(`${at} is not in schema.json`)}
+                if (field.type === "pointer") {
+                    if (typeof value !== "string" || !/^[0-9a-f-]{36}(\/\d+)*$/.test(value)) {fail(`${at} must be an address`)}
+                } else if (PRIMITIVES.includes(String(field.type))) {checkValue(at, {type: String(field.type), constraints: field.constraints}, value)}
+            })
+            Object.entries(fields).forEach(([key, field]) => {
+                if (isRecord(field) && field.type === "pointer" && field.mandatory === true && given[key] === undefined) {
+                    fail(`${where}: ${name} needs its pointer '${field.name}'`)
+                }
+            })
+        })
+    }
+
     // returns the file as it is, throws with the first mistake
     export const check = (file: unknown, schema: ReadonlyArray<unknown>, boxType: string): Json => {
         const box = schema.find(entry => isRecord(entry) && isRecord(entry.class) && entry.class.name === boxType)
@@ -83,6 +108,9 @@ export namespace PresetFile {
             if (!Array.from(values.keys()).some(path => isBelow(path, entry))) {fail(`'keep' names '${entry}', which is no value of ${boxType}`)}
         })
         if (!Array.isArray(file.presets) || file.presets.length === 0) {return fail("the file must hold a list 'presets'")}
+        // the plugin's other boxes by name, their fields by key
+        const others = new Map(schema.flatMap((entry): ReadonlyArray<[string, Json]> => isRecord(entry) && isRecord(entry.class) && isRecord(entry.class.fields)
+            && entry.class.name !== boxType ? [[String(entry.class.name), entry.class.fields]] : []))
         const names = new Set<string>()
         file.presets.forEach((preset: unknown, index: number) => {
             if (!isRecord(preset)) {return fail(`entry ${index + 1} is no preset`)}
@@ -90,7 +118,7 @@ export namespace PresetFile {
             checkText(`the group of '${preset.name}'`, preset.group)
             checkText(`the author of '${preset.name}'`, preset.author)
             const where = preset.group === undefined ? `'${preset.name}'` : `'${preset.group}/${preset.name}'`
-            checkKeys(where, preset, ["name", "group", "author", "values"])
+            checkKeys(where, preset, ["name", "group", "author", "values", "boxes"])
             if (names.has(where)) {fail(`${where} is there twice`)}
             names.add(where)
             if (!isRecord(preset.values)) {return fail(`${where} has no values`)}
@@ -99,6 +127,7 @@ export namespace PresetFile {
                 if (keep.some(entry => isBelow(path, entry))) {fail(`${where} sets '${path}', which 'keep' names`)}
                 checkValue(`${where}: '${path}'`, field, value)
             })
+            if (preset.boxes !== undefined) {checkBoxes(where, preset.boxes, others)}
         })
         return file
     }

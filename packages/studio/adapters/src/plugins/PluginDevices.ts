@@ -64,8 +64,10 @@ export namespace PluginDevices {
                     if (!Object.hasOwn(targets, value.target)) {return panic(`${box.name}: no project box '${value.target}' to refer '${path}' to`)}
                     if (!(field instanceof PointerField)) {return panic(`${box.name}: '${path}' is no pointer`)}
                     const target = targets[value.target]
-                    if (isDefined(target)) {field.refer(target)}
-                    return
+                    if (!isDefined(target)) {return}
+                    if (!isDefined(value.field)) {return field.refer(target)}
+                    return field.refer(target instanceof SchemaBox ? PluginBoxes.fieldAt(target, value.field)
+                        : panic(`${box.name}: '${value.target}' has no field '${value.field}'`))
                 }
             }
         })
@@ -105,12 +107,16 @@ export namespace PluginDevices {
         return device
     }
 
-    const appendCreateBoxes = (graph: BoxGraph, device: DeviceSchemaBox, targets: Readonly<Record<string, Optional<Box>>>): void =>
+    export const appendCreateBoxes = (graph: BoxGraph, device: DeviceSchemaBox, targets: Readonly<Record<string, Optional<Box>>>): void =>
         PluginCatalogue.byBoxType(device.name).ifSome(({boxes, createBoxes}) => {
             const ownTypes = (boxes ?? []).map(({class: {name}}) => name)
             const starts = createBoxes ?? []
-            starts.forEach(({box, into, values}) => PluginBoxes.append(graph, ownTypes, box, PluginBoxes.fieldAt(device, into),
-                created => {if (isDefined(values)) {applyCreate(created, values, targets)}}))
+            const known: Record<string, Optional<Box>> = {...targets, device}
+            starts.forEach(({box, id, into, values}) => {
+                const created = PluginBoxes.append(graph, ownTypes, box, PluginBoxes.fieldAt(device, into),
+                    created => {if (isDefined(values)) {applyCreate(created, values, known)}})
+                if (isDefined(id)) {known[id] = created}
+            })
         })
 
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>

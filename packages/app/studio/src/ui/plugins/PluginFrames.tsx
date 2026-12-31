@@ -302,10 +302,13 @@ export namespace PluginFrames {
             }, body, [], scope))
             scope.own({terminate: () => shown.dialog.ifSome(dialog => dialog.close())})
         }
-        const openWindow = ({name, title, icon, width, height}: Extract<FrameProtocol.FrameMessage, { type: "window" }>): void => {
+        const openWindow = ({name, title, icon, width, height, resizable, minWidth, minHeight}: Extract<FrameProtocol.FrameMessage, { type: "window" }>): void => {
             if (typeof name !== "string") {return}
             const size = (value: unknown): int => Math.max(64, Math.min(4096, Math.round(finite(value))))
-            PluginWindows.open(service, box, {title: text(title, 256), icon: text(icon, 64), width: size(width), height: size(height)},
+            // 0 leaves the smallest size to the window
+            const least = (value: unknown, most: int): Optional<int> => finite(value) > 0 ? Math.min(size(value), most) : undefined
+            PluginWindows.open(service, box, {title: text(title, 256), icon: text(icon, 64), width: size(width), height: size(height),
+                    resizable: resizable === true, minWidth: least(minWidth, size(width)), minHeight: least(minHeight, size(height))},
                 session => viewOf(session, "window", name.slice(0, 256), null, {buttons: EmptyProcedure, output: EmptyProcedure, close: EmptyExec}))
         }
         const sourcesOf = new Map<string, Map<ControlSource, number>>()

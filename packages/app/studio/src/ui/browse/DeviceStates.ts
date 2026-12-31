@@ -18,7 +18,8 @@ export class DeviceStates<S> {
     }
 
     static #differing(values: Values, other: Values): number {
-        return Array.from(values).filter(([path, value]) => other.has(path) && other.get(path) !== value).length
+        return Array.from(values).filter(([path, value]) => other.get(path) !== value).length
+            + Array.from(other.keys()).filter(path => !values.has(path)).length
     }
 
     readonly #entries: Map<UUID.String, ReadonlyArray<Entry<S>>> = new Map()

@@ -383,7 +383,10 @@ export namespace PluginEditorContext {
         /** the studio's recorder, the saved recording or none when cancelled, call it from a click */
         recordSample(): Promise<Option<Sample>>
         /** the plugin's window of this device, closed with the device or the project, `content` builds it with a context of its own */
-        window(spec: { readonly title: string, readonly icon: string, readonly width: int, readonly height: int },
+        window(spec: {
+                   readonly title: string, readonly icon: string, readonly width: int, readonly height: int,
+                   readonly resizable?: boolean, readonly minWidth?: int, readonly minHeight?: int
+               },
                content: Func<PluginEditorContext, HTMLElement>): void
         /** an element in the device's header, beside its name */
         header(element: HTMLElement): void

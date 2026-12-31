@@ -328,7 +328,7 @@ export namespace FrameProtocol {
     }
         | {
         readonly type: "window", readonly name: string, readonly title: string, readonly icon: string,
-        readonly width: int, readonly height: int
+        readonly width: int, readonly height: int, readonly resizable: boolean, readonly minWidth: int, readonly minHeight: int
     }
         // the buttons of a dialog's view, its output and its close
         | { readonly type: "view-buttons", readonly buttons: ReadonlyArray<{ readonly text: string, readonly primary: boolean }> }
