@@ -1,13 +1,15 @@
 import {describe, expect, it} from "vitest"
 import {Address, BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
-import {isDefined, Option, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Option, UUID} from "@opendaw/lib-std"
 import {
     BoxIO,
     BoxVisitor,
+    NoteClipBox,
     NoteEventBox,
     NoteEventChanceBox,
     NoteEventCollectionBox,
     SelectionBox,
+    TrackBox,
     ValueEventBox,
     ValueEventCollectionBox
 } from "@opendaw/studio-boxes"
@@ -18,11 +20,11 @@ import {deterministicReconcile} from "./Reconcile"
 // SortedSet comparator rejects lazily in asArray (on selection). deterministicReconcile must heal the collection
 // onto (position, index) uniqueness at merge time so every client converges without the later crash.
 
+const emptyProject = () => ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})
+
 const createCollection = () => {
-    const boxGraph = new BoxGraph<BoxIO.TypeMap>()
-    boxGraph.beginTransaction()
-    const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
-    boxGraph.endTransaction()
+    const {boxGraph, mandatoryBoxes: {timelineBox}} = emptyProject()
+    const collection = asInstanceOf(timelineBox.tempoTrack.events.targetVertex.unwrap("events").box, ValueEventCollectionBox)
     return {boxGraph, collection}
 }
 
@@ -44,8 +46,6 @@ const keys = (collection: ValueEventCollectionBox): Array<{position: number, ind
         .filter(isDefined)
         .map(box => ({position: box.position.getValue(), index: box.index.getValue()}))
         .sort((a, b) => a.position - b.position || a.index - b.index)
-
-const emptyProject = () => ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})
 
 const reconcile = (boxGraph: BoxGraph<BoxIO.TypeMap>): boolean => {
     boxGraph.beginTransaction()
@@ -192,19 +192,41 @@ describe("deterministicReconcile: dangling pointers", () => {
 
 })
 
+describe("deterministicReconcile: a field that must be pointed at", () => {
+    it("drops a collection no region owns, with its events", () => {
+        const {boxGraph} = emptyProject()
+        const before = boxGraph.boxes().length
+        boxGraph.beginTransaction()
+        const collection = ValueEventCollectionBox.create(boxGraph, UUID.generate())
+        ValueEventBox.create(boxGraph, UUID.generate(), box => box.events.refer(collection.events))
+        expect(boxGraph.edges().unsatisfiedMandatoryTargets()).toEqual([collection.owners])
+        expect(deterministicReconcile(boxGraph)).toBe(true)
+        boxGraph.endTransaction()
+        expect(boxGraph.boxes().length).toBe(before)
+    })
+})
+
 describe("deterministicReconcile: a field accepting one pointer", () => {
     it("keeps one of two chance boxes two users added to the same note at the same time", () => {
-        const boxGraph = new BoxGraph<BoxIO.TypeMap>()
+        const {boxGraph, mandatoryBoxes: {primaryAudioUnitBox}} = emptyProject()
         boxGraph.beginTransaction()
         const collection = NoteEventCollectionBox.create(boxGraph, UUID.generate())
+        const track = TrackBox.create(boxGraph, UUID.generate(), box => {
+            box.tracks.refer(primaryAudioUnitBox.tracks)
+            box.target.refer(primaryAudioUnitBox)
+        })
+        NoteClipBox.create(boxGraph, UUID.generate(), box => {
+            box.clips.refer(track.clips)
+            box.events.refer(collection.owners)
+        })
         const note = NoteEventBox.create(boxGraph, UUID.generate(), box => box.events.refer(collection.events))
         const chances = [30, 60].map(chance => NoteEventChanceBox.create(boxGraph, UUID.generate(), box => {
             box.event.refer(note.random)
             box.chance.setValue(chance)
         }))
-        boxGraph.endTransaction()
         expect(note.random.pointerHub.size()).toBe(2)
-        expect(reconcile(boxGraph)).toBe(true)
+        expect(deterministicReconcile(boxGraph)).toBe(true)
+        boxGraph.endTransaction()
         expect(note.random.pointerHub.size()).toBe(1)
         const kept = chances.filter(box => box.isAttached())
         expect(kept.length).toBe(1)

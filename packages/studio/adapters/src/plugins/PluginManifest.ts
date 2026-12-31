@@ -15,7 +15,7 @@ export type PluginShortcut = {
     readonly description: string
 }
 
-/** by field path: a value, a reset value, a random integer from min up to max (excluded), or a box: one the host names, `device` or an earlier entry's id */
+/** by field path: a value, a reset value, a random integer from min up to max (excluded), or a box: one the host names, one of `createBoxes` by its id, or the `device` */
 export type PluginCreateValue = number | boolean | string
     | { readonly type: "init", readonly value: number | boolean | string }
     | { readonly type: "random", readonly min: number, readonly max: number }

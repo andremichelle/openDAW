@@ -117,6 +117,11 @@ export class GraphEdges {
         return this.#requiresTarget.values().filter(pointer => pointer.isEmpty())
     }
 
+    // The counterpart for what must be pointed at, by the rule `tryValidateAffected` checks
+    unsatisfiedMandatoryTargets(): ReadonlyArray<Vertex> {
+        return this.#requiresPointer.values().filter(({pointerHub, graph, box}) => pointerHub.isEmpty() && !graph.isReferredUnseen(box))
+    }
+
     overflowingExclusives(): ReadonlyArray<Vertex> {
         return this.#requiresExclusive.values().filter(vertex => vertex.pointerHub.size() > 1)
     }

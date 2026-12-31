@@ -72,6 +72,16 @@ export namespace PluginDevices {
             }
         })
 
+    const refersTo = (ids: ReadonlySet<string>, value: PluginCreateValue): boolean =>
+        typeof value === "object" && value.type === "refer" && ids.has(value.target)
+
+    // a pointer to one of the `createBoxes` waits until they exist
+    const applyFirst = (box: SchemaBox, boxType: string, targets: Readonly<Record<string, Optional<Box>>>): void =>
+        PluginCatalogue.byBoxType(boxType).ifSome(({create, createBoxes}) => {
+            const own = new Set((createBoxes ?? []).map(({id}) => id).filter(isDefined))
+            applyCreate(box, Object.fromEntries(Object.entries(create ?? {}).filter(([, value]) => !refersTo(own, value))), targets)
+        })
+
     // the project boxes a plugin's plugin.json may refer a new device to, as the studio's factories name them
     export const projectTargets = (graph: BoxGraph): Readonly<Record<string, Optional<Box>>> => {
         const rootBox = graph.boxes().find((box): box is RootBox => box instanceof RootBox)
@@ -83,8 +93,7 @@ export namespace PluginDevices {
         const device = createEffect(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.index.setValue(index)
-            const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
-            if (isDefined(create)) {applyCreate(box, create, targets)}
+            applyFirst(box, boxType, targets)
             box.host.refer(host)
         })
         appendCreateBoxes(graph, device, targets)
@@ -98,8 +107,7 @@ export namespace PluginDevices {
         const device = createInstrument(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.icon.setValue(icon)
-            const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
-            if (isDefined(create)) {applyCreate(box, create, targets)}
+            applyFirst(box, boxType, targets)
             procedure?.(box)
             box.host.refer(host)
         })
@@ -108,15 +116,17 @@ export namespace PluginDevices {
     }
 
     export const appendCreateBoxes = (graph: BoxGraph, device: DeviceSchemaBox, targets: Readonly<Record<string, Optional<Box>>>): void =>
-        PluginCatalogue.byBoxType(device.name).ifSome(({boxes, createBoxes}) => {
+        PluginCatalogue.byBoxType(device.name).ifSome(({boxes, create, createBoxes}) => {
             const ownTypes = (boxes ?? []).map(({class: {name}}) => name)
             const starts = createBoxes ?? []
             const known: Record<string, Optional<Box>> = {...targets, device}
+            const own = new Set(starts.map(({id}) => id).filter(isDefined))
             starts.forEach(({box, id, into, values}) => {
                 const created = PluginBoxes.append(graph, ownTypes, box, PluginBoxes.fieldAt(device, into),
                     created => {if (isDefined(values)) {applyCreate(created, values, known)}})
                 if (isDefined(id)) {known[id] = created}
             })
+            applyCreate(device, Object.fromEntries(Object.entries(create ?? {}).filter(([, value]) => refersTo(own, value))), known)
         })
 
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>

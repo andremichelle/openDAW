@@ -19,7 +19,7 @@ import {AudioUnitCapture} from "../project/AudioUnitCapture"
 // graph. The only inputs allowed are data present on every client — box uuids and field addresses — never
 // wall-clock time or message arrival order. Repairs run to a fixpoint (one repair can expose another).
 //
-// SCOPE: unresolvable pointers, unsatisfied mandatory pointers, exclusive-target overflow (the case the
+// SCOPE: unresolvable pointers, unsatisfied mandatory pointers and targets, exclusive-target overflow (the case the
 // collab tests show diverging), and duplicate value events.
 
 const byAddress = (a: PointerField, b: PointerField): number => Address.Comparator(a.address, b.address)
@@ -106,6 +106,15 @@ export const deterministicReconcile = (boxGraph: BoxGraph): boolean => {
             repairedAny = true
             continue
         }
+        // --- A box that only exists through what points at it (or at one of its fields), and nothing does anymore. What
+        // belongs to it goes along. ---
+        const unwanted = boxGraph.edges().unsatisfiedMandatoryTargets()
+        if (unwanted.length > 0) {
+            unwanted[0].box.delete()
+            changed = true
+            repairedAny = true
+            continue
+        }
         // --- Exclusive box or field overflow: keep the lowest-addressed pointer, clear the rest. ---
         const overflowing = boxGraph.edges().overflowingExclusives()
         if (overflowing.length > 0) {
@@ -122,13 +131,6 @@ export const deterministicReconcile = (boxGraph: BoxGraph): boolean => {
             // --- A merge can take an instrument's capture away: give it back, deterministically. ---
             if (isInstrumentWithoutCapture(box)) {
                 if (!AudioUnitCapture.restore(boxGraph, box)) {box.delete()}
-                changed = true
-                repairedAny = true
-                break // graph mutated: restart the scan from a fresh, ordered snapshot
-            }
-            // --- A box that only exists through what points at it, and nothing does anymore. ---
-            if (box.pointerRules.mandatory && box.incomingEdges().length === 0) {
-                box.delete()
                 changed = true
                 repairedAny = true
                 break // graph mutated: restart the scan from a fresh, ordered snapshot

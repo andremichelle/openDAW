@@ -10,7 +10,7 @@ import {
     SchemaRegistry,
     StringField
 } from "@opendaw/lib-box"
-import {GrooveShuffleBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, GrooveShuffleBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginBoxes} from "./PluginBoxes"
 import {PluginCatalogue} from "./PluginCatalogue"
@@ -79,7 +79,8 @@ describe("PluginDevices with createBoxes", () => {
             1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true},
             2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
             4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
-            10: {type: "field", name: "parts", pointerRules: {accepts: ["ModuleCollection"], mandatory: false}}
+            10: {type: "field", name: "parts", pointerRules: {accepts: ["ModuleCollection"], mandatory: false}},
+            11: {type: "pointer", name: "main", pointerType: "VoltageConnection", mandatory: false}
         }}
     }
     const part = {type: "box", class: {name: PART, fields: {
@@ -90,7 +91,8 @@ describe("PluginDevices with createBoxes", () => {
     }}}
     const source = (createBoxes: unknown) => ({
         id: "acme.parts", key: "Parts", version: "1.0.0", kind: "audio-effect", name: "Parts", icon: "Waveform", brief: "Parts",
-        description: "Has parts", manual: "", tags: ["utility"], boxType: DEVICE, module: "acme_parts.wasm", schema, boxes: [part], createBoxes
+        description: "Has parts", manual: "", tags: ["utility"], boxType: DEVICE, module: "acme_parts.wasm", schema, boxes: [part], createBoxes,
+        create: {main: {type: "refer", target: "first", field: "slot"}, label: "Parts"}
     })
 
     it("connects the boxes a device starts with by their ids", () => {
@@ -102,12 +104,13 @@ describe("PluginDevices with createBoxes", () => {
         PluginCatalogue.add(manifest, source(manifest.createBoxes))
         const graph = new BoxGraph(Option.None)
         graph.beginTransaction()
-        const host = GrooveShuffleBox.create(graph, UUID.generate())
-        const device = PluginDevices.createEffect(graph, DEVICE, UUID.generate())
-        PluginDevices.appendCreateBoxes(graph, device, {groove: host})
+        const {audioEffects} = AudioUnitBox.create(graph, UUID.generate())
+        const device = PluginDevices.createStockEffect(graph, DEVICE, audioEffects, 0, "", {})
         const [first, second] = PluginBoxes.collect(PluginBoxes.fieldAt(device, "parts"))
         const target = asInstanceOf(PluginBoxes.fieldAt(second, "next"), PointerField).targetVertex.unwrap("next")
         expect([target.box, target.address.fieldKeys[0]]).toEqual([first, 10])
+        expect(asInstanceOf(PluginBoxes.fieldAt(device, "main"), PointerField).targetVertex.unwrap("main").box).toBe(first)
+        expect(device.label.getValue()).toBe("Parts")
     })
     it.each([[{id: 3}], [{values: {next: {type: "refer", target: "first", field: 10}}}]])("refuses %j", entry =>
         expect(() => PluginManifests.parse(source([{box: PART, into: "parts", ...entry}]))).toThrow(/plugin.json/))

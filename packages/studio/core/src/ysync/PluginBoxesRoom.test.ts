@@ -12,8 +12,8 @@ import {YSync} from "./YSync"
 type Peer = { doc: Y.Doc, graph: BoxGraph }
 
 const [DEVICE, PATCH, MODULE, CABLE] = ["DeviceBox", "PatchBox", "ModuleBox", "CableBox"].map(name => `acme.patches:${name}`)
-const hub = (name: string, exclusive: boolean = false) =>
-    ({type: "field", name, pointerRules: {accepts: [Pointers.ModuleCollection], mandatory: false, exclusive}}) as const
+const hub = (name: string, mandatory: boolean = false) =>
+    ({type: "field", name, pointerRules: {accepts: [Pointers.ModuleCollection], mandatory}}) as const
 const member = (name: string, pointerType: Pointers = Pointers.ModuleCollection) => ({type: "pointer", name, pointerType, mandatory: true}) as const
 const index = {type: "int32", name: "index", constraints: "index", unit: ""} as const
 SchemaRegistry.register({
@@ -22,10 +22,12 @@ SchemaRegistry.register({
         1: {type: "pointer", name: "host", pointerType: Pointers.InstrumentHost, mandatory: true},
         2: {type: "string", name: "label"}, 3: {type: "string", name: "icon"},
         4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
-        10: hub("modules"), 11: hub("cables"), 12: hub("patch", true)
+        10: hub("modules"), 11: hub("cables"), 12: hub("patches"),
+        13: {type: "pointer", name: "patch", pointerType: Pointers.ModuleCollection, mandatory: false}
     }}
 })
-SchemaRegistry.register({type: "box", class: {name: PATCH, fields: {1: member("device"), 2: index, 3: hub("members")}}})
+// the device points at the patch it plays, a live room drops the one it does not
+SchemaRegistry.register({type: "box", class: {name: PATCH, fields: {1: member("device"), 2: index, 3: hub("members"), 4: hub("owner", true)}}})
 SchemaRegistry.register({type: "box", class: {name: MODULE, fields: {
     1: member("device"), 2: index, 3: member("patch"), 4: {type: "float32", name: "level", value: 0.5, constraints: "unipolar", unit: ""},
     10: {type: "field", name: "slot", pointerRules: {accepts: [Pointers.VoltageConnection], mandatory: false}}
@@ -37,7 +39,7 @@ SchemaRegistry.register({type: "box", class: {name: CABLE, fields: {
 const preset = (name: string, level: number, count: number): PluginPreset => {
     const [device, patch] = [UUID.toString(UUID.generate()), UUID.toString(UUID.generate())]
     const modules = Array.from({length: count}, () => UUID.toString(UUID.generate()))
-    return {name, values: {}, boxes: {
+    return {name, values: {}, pointers: {patch: `${patch}/4`}, boxes: {
         [patch]: {name: PATCH, fields: {1: `${device}/12`, 2: 0}},
         ...Object.fromEntries(modules.map((uuid, index) => [uuid, {name: MODULE, fields: {1: `${device}/10`, 2: index, 3: `${patch}/3`, 4: level}}])),
         ...Object.fromEntries(modules.slice(1).map((uuid, index) => [UUID.toString(UUID.generate()), {name: CABLE, fields: {
@@ -79,7 +81,7 @@ const room = async () => {
         asInstanceOf(PluginBoxes.fieldAt(box, path), PointerField).refer(PluginBoxes.fieldAt(target, field))
     const add = (peer: Peer, name: string, field: string): SchemaBox => {
         const box = PluginBoxes.append(peer.graph, [PATCH, MODULE, CABLE], name, PluginBoxes.fieldAt(device(peer), field))
-        point(box, "patch", list(peer, "patch")[0], "members")
+        point(box, "patch", list(peer, "patches")[0], "members")
         return box
     }
     const now = (peer: Peer) => PluginPresets.current(device(peer), file, undefined)
@@ -94,6 +96,38 @@ const room = async () => {
             expect(graph.findVertex(address).nonEmpty(), pointer.toString()).toBe(true))))
     }
     return {host, guest, device, list, point, add, now, sync}
+}
+
+// every edit travels alone, in the order it was made, but at any time
+const shuffled = async (count: number, edits: number) => {
+    const {host, guest, device, list, now} = await room()
+    const peers = [host, guest]
+    while (peers.length < count) {
+        const doc = new Y.Doc()
+        Y.applyUpdate(doc, Y.encodeStateAsUpdate(host.doc))
+        const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+        await YSync.joinRoom<BoxIO.TypeMap>({boxGraph: graph, boxes: doc.getMap("boxes")})
+        peers.push({doc, graph})
+    }
+    const links = peers.flatMap(from => peers.filter(to => to !== from).map(to => ({to, from, queue: new Array<Uint8Array>()})))
+    peers.forEach(peer => peer.doc.on("update", (update: Uint8Array, origin: unknown) => {
+        if (origin !== "network") {links.filter(({from}) => from === peer).forEach(({queue}) => queue.push(update))}
+    }))
+    const pick = <T>(list: ReadonlyArray<T>): T => list[Math.floor(Math.random() * list.length)]
+    const open = peers.flatMap(peer => Array.from({length: edits}, () => peer))
+    while (true) {
+        const waiting = links.filter(({queue}) => queue.length > 0)
+        if (open.length === 0 && waiting.length === 0) {break}
+        if (open.length > 0 && (waiting.length === 0 || Math.random() < 0.4)) {
+            const peer = open.splice(Math.floor(Math.random() * open.length), 1)[0]
+            edit(peer, () => PluginPresets.apply(device(peer), file, pick(file.presets)))
+        } else {
+            const {to, queue} = pick(waiting)
+            queue.splice(0, 1).forEach(update => Y.applyUpdate(to.doc, update, "network"))
+        }
+    }
+    peers.forEach(({graph}) => expect(Array.from(graph.checksum())).toEqual(Array.from(host.graph.checksum())))
+    return {patches: list(host, "patches").length, now: now(host)}
 }
 
 describe("A plugin with boxes of its own in a Live Room", () => {
@@ -130,6 +164,13 @@ describe("A plugin with boxes of its own in a Live Room", () => {
         edit(guest, () => PluginPresets.apply(device(guest), file, five))
         sync()
         expect(["Three", "Five"]).toContain(now(host))
-        expect([now(guest), list(host, "patch").length]).toEqual([now(host), 1])
+        expect([now(guest), list(host, "patches").length]).toEqual([now(host), 1])
+    })
+    it.each([[2, 1], [2, 4], [3, 1], [3, 3]])("keeps one whole preset when %i people load %i each, whatever arrives first", async (count, edits) => {
+        for (let turn = 0; turn < 25; turn++) {
+            const {patches, now} = await shuffled(count, edits)
+            expect(patches).toBe(1)
+            expect(["Three", "Five"]).toContain(now)
+        }
     })
 })

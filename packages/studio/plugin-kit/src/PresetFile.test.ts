@@ -56,6 +56,12 @@ describe("PresetFile", () => {
         ["another shape", [], /must be an object/]
     ])("refuses %s", (_, file, reason) => {expect(() => check(file)).toThrow(reason)})
     const id = "0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f1"
+    it("takes the device's pointers to those boxes, no others", () => {
+        const file = (pointers: unknown) => one({}, {boxes: {[id]: {name: LANE, fields: {1: `${id}/20`}}}, pointers})
+        expect(() => check(file({groove: `${id}/4`}))).not.toThrow()
+        expect(() => check(file({cutoff: `${id}/4`}))).toThrow(/'cutoff' is no pointer/)
+        expect(() => check(file({groove: `${id.replace("0", "1")}/4`}))).toThrow(/address of a box of the preset/)
+    })
     const boxes = (name: string, fields: object, uuid: string = id): object => one({}, {boxes: {[uuid]: {name, fields}}})
     it("takes the plugin's other boxes as a graph writes them", () => {
         const file = boxes(LANE, {1: `${id}/20`, 2: 0, 3: 0.5})

@@ -92,6 +92,19 @@ export namespace PresetFile {
         })
     }
 
+    // the device's own pointers to the boxes of the preset
+    const checkPointers = (where: string, pointers: unknown, fields: Json, boxes: unknown): void => {
+        if (!isRecord(pointers)) {return fail(`${where}: 'pointers' must hold addresses by field path`)}
+        Object.entries(pointers).forEach(([path, address]) => {
+            if (!Object.values(fields).some(field => isRecord(field) && field.type === "pointer" && identifierOf(field.name) === path)) {
+                fail(`${where}: '${path}' is no pointer of the device`)
+            }
+            if (typeof address !== "string" || !/^[0-9a-f-]{36}(\/\d+)*$/.test(address) || !isRecord(boxes) || !Object.hasOwn(boxes, address.split("/")[0])) {
+                fail(`${where}: '${path}' must be the address of a box of the preset`)
+            }
+        })
+    }
+
     // returns the file as it is, throws with the first mistake
     export const check = (file: unknown, schema: ReadonlyArray<unknown>, boxType: string): Json => {
         const box = schema.find(entry => isRecord(entry) && isRecord(entry.class) && entry.class.name === boxType)
@@ -118,7 +131,7 @@ export namespace PresetFile {
             checkText(`the group of '${preset.name}'`, preset.group)
             checkText(`the author of '${preset.name}'`, preset.author)
             const where = preset.group === undefined ? `'${preset.name}'` : `'${preset.group}/${preset.name}'`
-            checkKeys(where, preset, ["name", "group", "author", "values", "boxes"])
+            checkKeys(where, preset, ["name", "group", "author", "values", "boxes", "pointers"])
             if (names.has(where)) {fail(`${where} is there twice`)}
             names.add(where)
             if (!isRecord(preset.values)) {return fail(`${where} has no values`)}
@@ -128,6 +141,7 @@ export namespace PresetFile {
                 checkValue(`${where}: '${path}'`, field, value)
             })
             if (preset.boxes !== undefined) {checkBoxes(where, preset.boxes, others)}
+            if (preset.pointers !== undefined) {checkPointers(where, preset.pointers, fields, preset.boxes)}
         })
         return file
     }

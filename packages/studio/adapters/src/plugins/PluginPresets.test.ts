@@ -233,7 +233,7 @@ describe("PluginPresets with boxes", () => {
         PluginPresets.apply(box, bytes, bytes.presets[1])
         expect(PluginPresets.current(box, bytes, undefined).map(({preset: {name}, changed}) => [name, changed]).unwrap()).toEqual(["Bytes 2", false])
     })
-    it("is self-contained without pointers that leave the plugin or lead from the device to its own boxes", () => {
+    it("is self-contained without pointers that leave the plugin", () => {
         const graph = new BoxGraph(Option.None)
         const box = create(graph)
         PluginPresets.apply(box, file, two)
@@ -244,6 +244,19 @@ describe("PluginPresets with boxes", () => {
         expect(PluginPresets.isSelfContained(box, [])).toBe(false)
         groove.defer()
         asInstanceOf(PluginBoxes.fieldAt(box, "main"), PointerField).refer(PluginBoxes.fieldAt(first, "slot"))
-        expect(PluginPresets.isSelfContained(box, [])).toBe(false)
+        expect(PluginPresets.isSelfContained(box, [])).toBe(true)
+    })
+    it("points the device at a box of the preset, a copy at the copy of its box", () => {
+        const mainOf = (box: SchemaBox) => asInstanceOf(PluginBoxes.fieldAt(box, "main"), PointerField).targetVertex.mapOr(({box}) => box, null)
+        const preset = {...two, pointers: {main: `${b}/10`}}
+        const [box, other] = [create(new BoxGraph(Option.None)), create(new BoxGraph(Option.None))]
+        PluginPresets.apply(box, file, preset)
+        expect(mainOf(box)).toBe(list(box, "lanes")[1])
+        PluginPresets.copy(box, other)
+        expect(mainOf(other)).toBe(list(other, "lanes")[1])
+        PluginPresets.apply(box, file, one)
+        expect(mainOf(box)).toBeNull()
+        expect(() => PluginPresets.apply(box, file, {...one, pointers: {main: `${b}/10`}})).toThrow(/no box of the preset/)
+        expect(() => PluginPresets.parse({presets: [{name: "A", values: {}, pointers: {main: 3}}]})).toThrow(/'pointers' must hold/)
     })
 })

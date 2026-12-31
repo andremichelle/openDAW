@@ -22,6 +22,8 @@ export type PluginPreset = {
     readonly values: Readonly<Record<string, PluginPresetValue>>
     /** take the place of the plugin's other boxes, without them those stay */
     readonly boxes?: PluginPresetBoxes
+    /** the device's own pointers to those boxes by field path, as addresses */
+    readonly pointers?: Readonly<Record<string, string>>
 }
 
 /** the file plugin.json names as `presets` */
@@ -44,10 +46,16 @@ export namespace PluginPresets {
     const isBoxes = (value: unknown): value is PluginPresetBoxes => isRecord(value) && Object.values(value)
         .every(entry => isRecord(entry) && typeof entry.name === "string" && isRecord(entry.fields))
 
+    const isPointers = (value: unknown): value is Readonly<Record<string, string>> =>
+        isRecord(value) && Object.values(value).every(address => typeof address === "string")
+
     const othersOf = (device: Box): ReadonlyArray<Box> => PluginReplacement.membersOf(device).filter(box => box !== device)
 
+    type BoxReader = { readonly uuid: UUID.Bytes, readonly name: string, readonly read: Procedure<Box> }
+    type OwnPointer = readonly [string, Address]
+
     // pointers among the new boxes follow, all others point at the device
-    const replaceBoxes = (device: SchemaBox, entries: ReadonlyArray<{ uuid: UUID.Bytes, name: string, read: Procedure<Box> }>): void => {
+    const replaceBoxes = (device: SchemaBox, entries: ReadonlyArray<BoxReader>, pointers: ReadonlyArray<OwnPointer>): void => {
         othersOf(device).forEach(box => {if (box.isAttached()) {box.delete()}})
         const ids = UUID.newSet<{ source: UUID.Bytes, id: UUID.Bytes }>(({source}) => source)
         entries.forEach(({uuid}) => ids.add({source: uuid, id: UUID.generate()}))
@@ -56,7 +64,23 @@ export namespace PluginPresets {
                 target.moveTo(ids.opt(target.uuid).mapOr(({id}) => id, device.address.uuid)))
         }, () => entries.map(({uuid, name, read}) =>
             SchemaRegistry.create(device.graph, name, ids.get(uuid).id, read).unwrap(`${name} is not registered`))).forEach(checkPointers)
+        pointers.forEach(([path, address]) => {
+            const pointer = PluginBoxes.fieldAt(device, path)
+            if (!(pointer instanceof PointerField)) {return panic(`${device.name}: '${path}' is no pointer`)}
+            const {id} = ids.opt(address.uuid).unwrap(`${device.name}: '${path}' points at no box of the preset`)
+            pointer.refer(device.graph.findVertex(address.moveTo(id)).unwrap(`${device.name}: '${path}' points to nothing`))
+        })
     }
+
+    // the device's own pointers to other boxes of its plugin
+    const pointersInside = (device: Box): ReadonlyArray<OwnPointer> => {
+        const others = othersOf(device)
+        return device.fields().flatMap(field => field instanceof PointerField ? field.targetAddress.mapOr((address): ReadonlyArray<OwnPointer> =>
+            others.some(box => UUID.equals(box.address.uuid, address.uuid)) ? [[field.fieldName, address]] : [], []) : [])
+    }
+
+    const pointersOfPreset = ({pointers}: PluginPreset): ReadonlyArray<OwnPointer> =>
+        Object.entries(pointers ?? {}).map(([path, address]) => [path, Address.decode(address)])
 
     const pointersOf = (field: Field): ReadonlyArray<PointerField> => field instanceof PointerField ? [field]
         : Array.from(field.fields()).flatMap(each => each instanceof Field ? pointersOf(each) : [])
@@ -125,7 +149,7 @@ export namespace PluginPresets {
             const graph = new BoxGraph(Option.None)
             graph.beginTransaction()
             const twin = SchemaBox.create(graph, UUID.generate(), device.schema)
-            replaceBoxes(twin, readersOf(device, boxes))
+            replaceBoxes(twin, readersOf(device, boxes), [])
             return boxesContent(twin)
         })
         if (result.status === "failure") {console.warn(`A preset of ${device.name} cannot be read`, result.error)}
@@ -134,7 +158,7 @@ export namespace PluginPresets {
         return content
     }
 
-    const readersOf = (device: Box, boxes: PluginPresetBoxes): ReadonlyArray<{ uuid: UUID.Bytes, name: string, read: Procedure<Box> }> =>
+    const readersOf = (device: Box, boxes: PluginPresetBoxes): ReadonlyArray<BoxReader> =>
         Object.entries(boxes).map(([uuid, {name, fields}]) =>
             ({uuid: UUID.parse(uuid), name: nameIn(device, name), read: (created: Box) => created.fromJSON(fields)}))
 
@@ -152,10 +176,11 @@ export namespace PluginPresets {
             if (!isRecord(values)) {return panic(`Preset '${name}' has no values`)}
             const pairs = Object.entries(values).map(([path, value]): [string, PluginPresetValue] =>
                 isValue(value) ? [path, value] : panic(`Preset '${name}': '${path}' is no value`))
-            const {boxes} = entry
+            const {boxes, pointers} = entry
             if (isDefined(boxes) && !isBoxes(boxes)) {return panic(`Preset '${name}': 'boxes' must hold a name and fields by address`)}
+            if (isDefined(pointers) && !isPointers(pointers)) {return panic(`Preset '${name}': 'pointers' must hold addresses by field path`)}
             return {
-                ...(isDefined(boxes) ? {boxes} : {}),
+                ...(isDefined(boxes) ? {boxes} : {}), ...(isDefined(pointers) ? {pointers} : {}),
                 name, group: optional(entry.group, `Preset '${name}': 'group'`), author: optional(entry.author, `Preset '${name}': 'author'`),
                 values: Object.fromEntries(pairs)
             }
@@ -190,8 +215,10 @@ export namespace PluginPresets {
     }
 
     // Sets every value of the device box, what the preset leaves out to its default. Its place in the project, its name and
-    // state and its pointers (automation, side chains) stay, the plugin's other boxes too when the preset has none. Call it in a transaction.
-    export const apply = (box: SchemaBox, file: PluginPresetFile, {name, values, boxes}: PluginPreset): void => {
+    // state and its pointers (automation, side chains) stay, the plugin's other boxes and the pointers to them too when the
+    // preset has none. Call it in a transaction.
+    export const apply = (box: SchemaBox, file: PluginPresetFile, preset: PluginPreset): void => {
+        const {name, values, boxes} = preset
         const defaults = defaultsOf(box.name, file)
         Object.keys(values).forEach(path => {if (!defaults.has(path)) {panic(`Preset '${name}': '${path}' is no value a preset sets`)}})
         defaults.forEach((initValue, path) => {
@@ -200,19 +227,22 @@ export namespace PluginPresets {
             if (field instanceof PrimitiveField) {field.setValue(initValue)}
         })
         PluginDevices.applyCreate(box, values, {})
-        if (isDefined(boxes)) {replaceBoxes(box, readersOf(box, boxes))}
+        if (isDefined(boxes)) {replaceBoxes(box, readersOf(box, boxes), pointersOfPreset(preset))}
     }
 
-    // the boxes of a device as a preset holds them
-    export const boxesOf = (device: Box): PluginPresetBoxes => Object.fromEntries(othersOf(device).map(box =>
-        [UUID.toString(box.address.uuid), {name: PluginBoxNames.plainOf(box.name), fields: box.toJSON() ?? {}}]))
+    // the boxes of a device and its pointers to them, as a preset holds them
+    export const contentOf = (device: Box): Required<Pick<PluginPreset, "boxes" | "pointers">> => ({
+        boxes: Object.fromEntries(othersOf(device).map(box =>
+            [UUID.toString(box.address.uuid), {name: PluginBoxNames.plainOf(box.name), fields: box.toJSON() ?? {}}])),
+        pointers: Object.fromEntries(pointersInside(device).map(([path, address]) => [path, address.toString()]))
+    })
 
     // whether everything a device has belongs to its plugin (no samples, no modulators) and `copy` takes over all of it
     export const isSelfContained = (device: Box, dependencies: ReadonlyArray<Box>): boolean => {
         const own = new Set(PluginReplacement.membersOf(device))
         const isInside = ({uuid}: Address): boolean => device.graph.findBox(uuid).mapOr(box => own.has(box), false)
         return dependencies.every(box => own.has(box))
-            && device.outgoingEdges().every(([, address]) => !isInside(address))
+            && device.outgoingEdges().filter(([, address]) => isInside(address)).length === pointersInside(device).length
             && othersOf(device).every(box => box.outgoingEdges().every(([, address]) => isInside(address)))
     }
 
@@ -226,7 +256,7 @@ export namespace PluginPresets {
         const others = othersOf(from)
         if (others.length === 0 && othersOf(to).length === 0) {return}
         const contents = others.map(box => ({uuid: box.address.uuid, name: box.name, bytes: box.toArrayBuffer()}))
-        replaceBoxes(to, contents.map(({uuid, name, bytes}) => ({uuid, name, read: (created: Box) => created.read(new ByteArrayInput(bytes))})))
+        replaceBoxes(to, contents.map(({uuid, name, bytes}) => ({uuid, name, read: (created: Box) => created.read(new ByteArrayInput(bytes))})), pointersInside(from))
     }
 
     // what a preset of the device would hold, by field path
