@@ -115,8 +115,7 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
     const compile = async (code: string) => {
         const result = await Promises.tryCatch(compiler.compile(service.audioContext, editing, box, code))
         if (result.status === "rejected") {
-            errorIcon.classList.remove("hidden")
-            errorIcon.title = String(result.error)
+            showError(String(result.error))
             throw result.error
         }
     }
@@ -133,7 +132,15 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
             throw result.error
         }
     }
-    const showFailure = (reason: unknown): void => showError(String(reason))
+    const scriptLoad = {failed: false}
+    const showFailure = (reason: unknown): void => {
+        scriptLoad.failed = true
+        showError(String(reason))
+    }
+    // a script that failed to load makes the engine report a missing processor, which would hide the cause
+    const showEngineMessage = (message: string): void => {
+        if (!scriptLoad.failed) {showError(message)}
+    }
     if (storedCode.length > 0) {
         compiler.load(service.audioContext, box).catch(showFailure)
     } else if (!initialCompiles.has(UUID.toString(adapter.uuid))) {
@@ -436,7 +443,7 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
         })
     }
     lifecycle.ownAll(
-        service.engine.subscribeDeviceMessage(UUID.toString(adapter.uuid), showError),
+        service.engine.subscribeDeviceMessage(UUID.toString(adapter.uuid), showEngineMessage),
         Terminable.create(() => rebuild.alive = false),
         {
             terminate: () => {
@@ -453,6 +460,7 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
         box.samples.pointerHub.subscribe({onAdded: scheduleRebuild, onRemoved: scheduleRebuild}),
         box.code.subscribe(scheduleRebuild),
         box.code.subscribe(() => {
+            scriptLoad.failed = false
             errorIcon.classList.add("hidden")
             errorIcon.title = ""
         })

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
-import {DefaultObservableValue, MutableObservableOption, Notifier, Option, Provider, Terminable, Terminator, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, Exec, MutableObservableOption, Notifier, Option, Procedure, Provider, Terminator, UUID} from "@opendaw/lib-std"
 import {BoxEditing} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {ApparatDeviceBox, AudioUnitBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
@@ -10,6 +10,7 @@ import {ProjectSkeleton} from "@opendaw/studio-adapters"
 // Live error 1464: a project with a script that does not parse opened with an error icon on the device,
 // and the editor's own load of the same script was reported as an unhandled rejection.
 
+const dialogInfo = vi.hoisted(() => vi.fn())
 vi.hoisted(() => {
     if (!("AudioWorkletNode" in globalThis)) {Reflect.set(globalThis, "AudioWorkletNode", class {})}
     CSSStyleSheet.prototype.replaceSync = () => {}
@@ -35,12 +36,17 @@ vi.mock("@/ui/components/Icon", () => ({
 }))
 vi.mock("@opendaw/plugin-ui", async importOriginal => ({
     ...await importOriginal<typeof import("@opendaw/plugin-ui")>(),
-    Button: () => document.createElement("div"),
+    Button: ({onClick}: {onClick: Exec}) => {
+        const element = document.createElement("div")
+        element.className = "toggle-editor"
+        element.onclick = onClick
+        return element
+    },
     Checkbox: () => document.createElement("div"),
     Column: () => document.createElement("div")
 }))
 vi.mock("@/ui/devices/SampleSelector", () => ({SampleSelector: class {}, SampleSelectStrategy: {}}))
-vi.mock("@/ui/components/dialogs", () => ({Dialogs: {}}))
+vi.mock("@/ui/components/dialogs", () => ({Dialogs: {info: dialogInfo}}))
 vi.mock("@/ui/devices/SidechainSelector", () => ({SidechainSelector: () => document.createElement("div")}))
 vi.mock("@/ui/devices/script-view/ScriptViews", () => ({ScriptViews: {}, ScriptWindows: {}}))
 const {ScriptDeviceEditor} = await import("@/ui/devices/ScriptDeviceEditor")
@@ -65,13 +71,15 @@ const openEditor = (code: string, defaultCode: string = Valid) => {
         })
     }).unwrap("device")
     const codeChanged = new Notifier<void>()
+    const engineMessages = new Notifier<string>()
     const lifecycle = new Terminator()
     const service = {
         project: {editing},
         audioContext: {audioWorklet: {addModule: () => Promise.resolve()}},
-        engine: {subscribeDeviceMessage: () => Terminable.Empty},
+        engine: {subscribeDeviceMessage: (_uuid: string, listener: Procedure<string>) => engineMessages.subscribe(listener)},
         activeCodeEditor: new MutableObservableOption(),
         visibleCodeEditor: Option.None,
+        openCodeEditor: vi.fn(),
         layout: {screen: new DefaultObservableValue(null)}
     }
     const config = {
@@ -87,7 +95,12 @@ const openEditor = (code: string, defaultCode: string = Valid) => {
         editing.modify(() => box.code.setValue(code))
         codeChanged.notify()
     }
-    return {lifecycle, icon, change}
+    const engineSays = (message: string) => engineMessages.notify(message)
+    const compileInEditor = (code: string): Promise<void> => {
+        (element.querySelector(".toggle-editor") as HTMLElement).click()
+        return service.openCodeEditor.mock.lastCall![0].handler.compile(code)
+    }
+    return {lifecycle, icon, change, engineSays, compileInEditor}
 }
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 10))
@@ -138,6 +151,55 @@ describe("ScriptDeviceEditor with a script that does not load", () => {
         expect(icon.classList.contains("hidden")).toBe(false)
         expect(icon.title).toContain("SyntaxError")
         expect(rejections).toEqual([])
+        lifecycle.terminate()
+    })
+
+    // the engine never gets a Processor from a script that does not parse, and says so about a moment later
+    it("keeps the syntax error when the engine reports the missing processor", async () => {
+        const {lifecycle, icon, engineSays} = openEditor(stored(Broken))
+        await settle()
+        engineSays("No Processor registered")
+        expect(icon.classList.contains("hidden")).toBe(false)
+        expect(icon.title).toContain("SyntaxError")
+        lifecycle.terminate()
+    })
+
+    it("shows the syntax error when the engine reports first", async () => {
+        const {lifecycle, icon, engineSays} = openEditor(stored(Broken))
+        engineSays("No Processor registered")
+        await settle()
+        expect(icon.title).toContain("SyntaxError")
+        lifecycle.terminate()
+    })
+
+    it("shows engine messages for a script that loads", async () => {
+        const {lifecycle, icon, engineSays} = openEditor(stored(Valid))
+        await settle()
+        engineSays("process threw")
+        expect(icon.classList.contains("hidden")).toBe(false)
+        expect(icon.title).toBe("process threw")
+        lifecycle.terminate()
+    })
+
+    it("shows engine messages again once the script is repaired", async () => {
+        const {lifecycle, icon, change, engineSays} = openEditor(stored(Broken))
+        await settle()
+        change(stored(Valid, 2))
+        await settle()
+        expect(icon.classList.contains("hidden")).toBe(true)
+        engineSays("process threw")
+        expect(icon.classList.contains("hidden")).toBe(false)
+        expect(icon.title).toBe("process threw")
+        lifecycle.terminate()
+    })
+
+    it("gives the dialog behind the icon the error of a refused compile", async () => {
+        const {lifecycle, icon, compileInEditor} = openEditor(stored(Valid))
+        await settle()
+        await expect(compileInEditor(Broken)).rejects.toThrow(SyntaxError)
+        expect(icon.classList.contains("hidden")).toBe(false)
+        icon.click()
+        expect(dialogInfo.mock.lastCall![0].message).toContain("SyntaxError")
         lifecycle.terminate()
     })
 })
