@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.3.9](Users/am/Repositories/andre.michelle/openDAW/compare/@opendaw/studio-forge-boxes@0.3.8...@opendaw/studio-forge-boxes@0.3.9) (2026-12-31)
+
+**Note:** Version bump only for package @opendaw/studio-forge-boxes
+
 ## [0.3.8](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-forge-boxes@0.3.7...@opendaw/studio-forge-boxes@0.3.8) (2026-12-29)
 
 **Note:** Version bump only for package @opendaw/studio-forge-boxes

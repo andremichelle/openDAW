@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.7.11](Users/am/Repositories/andre.michelle/openDAW/compare/@opendaw/studio-adapters@0.7.10...@opendaw/studio-adapters@0.7.11) (2026-12-31)
+
+**Note:** Version bump only for package @opendaw/studio-adapters
+
 ## [0.7.10](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-adapters@0.7.9...@opendaw/studio-adapters@0.7.10) (2026-12-30)
 
 **Note:** Version bump only for package @opendaw/studio-adapters

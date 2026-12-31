@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.6.14](Users/am/Repositories/andre.michelle/openDAW/compare/@opendaw/app-studio@0.6.13...@opendaw/app-studio@0.6.14) (2026-12-31)
+
+**Note:** Version bump only for package @opendaw/app-studio
+
 ## [0.6.13](https://github.com/andremichelle/openDAW/compare/@opendaw/app-studio@0.6.12...@opendaw/app-studio@0.6.13) (2026-12-30)
 
 **Note:** Version bump only for package @opendaw/app-studio

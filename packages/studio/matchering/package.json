@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-matchering",
-  "version": "0.0.21",
+  "version": "0.0.22",
   "license": "GPL-3.0-or-later",
   "private": true,
   "exports": {
@@ -20,8 +20,8 @@
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",
-    "@opendaw/studio-adapters": "^0.7.10",
-    "@opendaw/studio-boxes": "^0.0.133",
+    "@opendaw/studio-adapters": "^0.7.11",
+    "@opendaw/studio-boxes": "^0.0.134",
     "@opendaw/typescript-config": "^0.0.32",
     "vitest": "^3.1.3"
   }

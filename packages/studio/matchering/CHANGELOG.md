@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.22](Users/am/Repositories/andre.michelle/openDAW/compare/@opendaw/studio-matchering@0.0.21...@opendaw/studio-matchering@0.0.22) (2026-12-31)
+
+**Note:** Version bump only for package @opendaw/studio-matchering
+
 ## [0.0.21](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-matchering@0.0.20...@opendaw/studio-matchering@0.0.21) (2026-12-30)
 
 **Note:** Version bump only for package @opendaw/studio-matchering
