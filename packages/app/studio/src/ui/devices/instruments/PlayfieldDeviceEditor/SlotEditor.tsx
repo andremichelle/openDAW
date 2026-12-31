@@ -1,11 +1,16 @@
 import css from "./SlotEditor.sass?inline"
-import {Dragging, Html} from "@opendaw/lib-dom"
-import {asDefined, clamp, Lifecycle, Option, Terminator} from "@opendaw/lib-std"
+import {Dragging, Events, Html} from "@opendaw/lib-dom"
+import {asDefined, clamp, Lifecycle, Option, Terminator, unitValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {Icon} from "@/ui/components/Icon"
 import {AutomatableParameterFieldAdapter, Gate, PlayfieldSampleBoxAdapter} from "@opendaw/studio-adapters"
-import {CanvasPainter} from "@opendaw/studio-core"
+import {CanvasPainter, TimelineRange} from "@opendaw/studio-core"
+import {TimelineRangeSlider} from "@/ui/timeline/TimelineRangeSlider"
+import {moveByWheelPixels} from "@/ui/timeline/editors/WheelScroll"
+import {WheelAxis} from "@/ui/timeline/WheelAxis"
+import {WheelScaling} from "@/ui/timeline/WheelScaling"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 import {Checkbox, ParameterLabel, RadioGroup, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
@@ -18,6 +23,8 @@ import {PointerField} from "@opendaw/lib-box"
 
 const className = Html.adoptStyleSheet(css, "SlotEditor")
 
+const MinimumFrames = 1024
+
 type Construct = {
     lifecycle: Lifecycle
     service: StudioService
@@ -27,6 +34,7 @@ type Construct = {
 export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
     const {project} = service
     const {editing, midiLearning, userEditingManager} = project
+    const sampleRange = editing.draft()
     const deviceAdapter = adapter.device()
     const {
         sampleStart, sampleEnd, attack, release,
@@ -36,10 +44,20 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
     const waveformCanvas: HTMLCanvasElement = (<canvas/>)
     const playbackCanvas: HTMLCanvasElement = (<canvas style={{pointerEvents: "none"}}/>)
     const playbackContext: CanvasRenderingContext2D = asDefined(playbackCanvas.getContext("2d"))
+    const range = lifecycle.own(new TimelineRange())
     const waveformPainter = new CanvasPainter(waveformCanvas, painter =>
-        SlotUtils.waveform(painter, adapter, adapter.indexField.getValue() % 12, true))
+        SlotUtils.waveform(painter, adapter, adapter.indexField.getValue() % 12, true, range))
     const sampleSelector = new SampleSelector(service, SampleSelectStrategy.forPointerField(adapter.box.file))
     const fileLifecycle = lifecycle.own(new Terminator())
+    const updateRange = () => adapter.file().flatMap(file => file.info).ifSome(({numberOfFrames}) => {
+        range.minimum = Math.min(MinimumFrames, numberOfFrames)
+        range.maxUnits = Math.max(1, numberOfFrames)
+    })
+    const markerX = (position: unitValue): number => {
+        const {left, width} = waveformCanvas.getBoundingClientRect()
+        range.width = width
+        return left + range.valueToX(position)
+    }
     const createParameterInput = (parameter: AutomatableParameterFieldAdapter) => (
         <AutomationControl lifecycle={lifecycle}
                            editing={editing}
@@ -66,9 +84,8 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
         sampleSelector.configureDrop(waveformCanvas),
         adapter.indexField.catchupAndSubscribe(owner => labelNote.textContent = MidiKeys.toFullString(owner.getValue())),
         Dragging.attach(waveformCanvas, ({clientX}: PointerEvent) => {
-            const {left, width} = waveformCanvas.getBoundingClientRect()
-            const dl = clientX - (left + sampleStart.getValue() * width)
-            const dr = clientX - (left + sampleEnd.getValue() * width)
+            const dl = clientX - markerX(sampleStart.getValue())
+            const dr = clientX - markerX(sampleEnd.getValue())
             let min = SnapValueThresholdInPixels
             let dir = 0
             if (min > Math.abs(dl)) {
@@ -83,8 +100,9 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
             return Option.wrap({
                 update: ({clientX}: Dragging.Event): void => {
                     const {left, width} = waveformCanvas.getBoundingClientRect()
-                    const ratio = clamp((clientX - min - left) / width, 0.0, 1.0)
-                    editing.modify(() => {
+                    range.width = width
+                    const ratio = clamp(range.xToValue(clientX - min - left), 0.0, 1.0)
+                    sampleRange.modify(() => {
                         if (dir === -1) {
                             sampleStart.setValue(ratio)
                         } else {
@@ -92,8 +110,8 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
                         }
                     }, false)
                 },
-                cancel: () => editing.revertPending(),
-                approve: () => editing.mark()
+                cancel: () => sampleRange.revertPending(),
+                approve: () => sampleRange.mark()
             } satisfies Dragging.Process)
         }),
         adapter.box.device.subscribe((pointer: PointerField<Pointers.Sample>) => {
@@ -102,10 +120,29 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
         }),
         adapter.box.file.catchupAndSubscribe(() => {
             fileLifecycle.terminate()
+            range.showAll()
+            updateRange()
             adapter.file().ifSome(file => fileLifecycle.own(
-                file.getOrCreateLoader().subscribe(waveformPainter.requestUpdate)))
+                file.getOrCreateLoader().subscribe(() => {
+                    updateRange()
+                    waveformPainter.requestUpdate()
+                })))
             waveformPainter.requestUpdate()
         }),
+        Events.subscribe(waveformCanvas, "wheel", (event: WheelEvent) => {
+            const zoomed = range.length < 1.0 // unzoomed, scrolling stays with the device panel
+            if (event.ctrlKey || event.shiftKey) {
+                WheelScaling.apply(waveformCanvas, range, event)
+            } else if (zoomed && event.altKey) {
+                moveByWheelPixels(range, event)
+            } else if (zoomed && WheelAxis.of(event) === "horizontal") {
+                range.moveUnitBy(WheelScrolling.x(event) * range.unitsPerPixel)
+            } else {return}
+            event.preventDefault()
+            event.stopPropagation()
+        }, {passive: false}),
+        Html.watchResize(waveformCanvas, () => range.width = waveformCanvas.clientWidth),
+        range.subscribe(waveformPainter.requestUpdate),
         sampleStart.subscribe(waveformPainter.requestUpdate),
         sampleEnd.subscribe(waveformPainter.requestUpdate),
         service.project.liveStreamReceiver.subscribeFloats(adapter.address, array => {
@@ -121,7 +158,7 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
                     playbackContext.fillStyle = SlotUtils.color(adapter.indexField.getValue() % 12)
                     for (const position of array) {
                         if (position === -1) {break}
-                        const x = position / data.numberOfFrames * canvas.width
+                        const x = (position / data.numberOfFrames - range.min) / range.length * canvas.width
                         playbackContext.fillRect(x, 0, 1, canvas.height)
                     }
                 }
@@ -135,6 +172,7 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
                     {waveformCanvas}
                     {playbackCanvas}
                 </div>
+                <TimelineRangeSlider lifecycle={lifecycle} range={range}/>
             </div>
             <div className="columns">
                 <div className="column">

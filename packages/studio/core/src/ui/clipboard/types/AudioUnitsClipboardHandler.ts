@@ -93,6 +93,9 @@ export namespace AudioUnitsClipboard {
         return Option.wrap({type: "audio-units", data, count: 1})
     }
 
+    // before a paste outside the clipboard's own handler
+    export const prepare = (data: ArrayBufferLike): Promise<void> => BoxGraphCopy.whenPrepared(data)
+
     export const newAudioUnitPasteOptions = (rootBox: RootBox, primaryBusUuid: UUID.Bytes): BoxGraphCopy.Options => ({
         mapPointer: (pointer, address) => {
             if (address.isEmpty()) {return Option.None}
@@ -141,6 +144,7 @@ export namespace AudioUnitsClipboard {
                 return !optAudioUnit.unwrap().isOutput && !AudioUnitGroups.isGroup(optAudioUnit.unwrap().box)
             },
             canPaste: (entry: ClipboardEntry): boolean => getEnabled() && entry.type === "audio-units",
+            prepare: (entry: ClipboardEntry) => BoxGraphCopy.prepare(entry.data),
             copy: copyAudioUnit,
             cut: (): Option<ClipboardAudioUnits> => {
                 const optAudioUnit = getEditedAudioUnit()

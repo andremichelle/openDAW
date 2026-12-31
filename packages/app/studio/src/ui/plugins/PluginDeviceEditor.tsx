@@ -45,7 +45,7 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, face}: 
         switch (face.type) {
             case "editor":
                 return box instanceof DeviceSchemaBox
-                    ? face.controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu, header, onScreen))
+                    ? face.controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu, header, undefined, onScreen))
                     : panic(`${box.name} is no device box`)
             case "generic":
                 return (

@@ -101,7 +101,7 @@ const createSelection = (): Selection<AnyRegionBoxAdapter> => {
     return selection
 }
 
-const setup = async (kind: Kind, mirroredSource: boolean) => {
+const setup = async (kind: Kind, mirroredSource: boolean, numTracks: int = 1) => {
     const {Project, TimelineRange} = await import("@opendaw/studio-core")
     const {Snapping} = await import("@/ui/timeline/Snapping.ts")
     const {RegionMoveModifier} = await import("./RegionMoveModifier.ts")
@@ -123,7 +123,7 @@ const setup = async (kind: Kind, mirroredSource: boolean) => {
     track.listIndex = 0
     const manager = {
         service: {project},
-        numTracks: () => 1,
+        numTracks: () => numTracks,
         globalToIndex: (clientY: number) => clientY,
         getByIndex: (index: int) => Option.wrap([track][index]).map(trackBoxAdapter => ({trackBoxAdapter}))
     } as unknown as TracksManager
@@ -137,11 +137,12 @@ const setup = async (kind: Kind, mirroredSource: boolean) => {
     range.showAll()
     const snapping = new Snapping(range)
     const element = {getBoundingClientRect: () => ({left: 0})} as unknown as Element
-    const startDrag = (ctrlKey: boolean, shiftKey: boolean, delta: ppqn = Delta) => {
+    const startDrag = (ctrlKey: boolean, shiftKey: boolean, delta: ppqn = Delta,
+                       altKey: boolean = false, clientY: number = 0) => {
         const modifier = RegionMoveModifier.create(manager, selection, {
             element, snapping, pointerPulse: SourcePosition, pointerIndex: 0, reference: source
         }).unwrap("move")
-        modifier.update({clientX: range.unitToX(SourcePosition + delta), clientY: 0, altKey: false, ctrlKey, shiftKey})
+        modifier.update({clientX: range.unitToX(SourcePosition + delta), clientY, altKey, ctrlKey, shiftKey})
         return modifier
     }
     return {source, selection, startDrag}
@@ -200,5 +201,30 @@ describe("Ctrl copies and Ctrl+Shift mirrors, whatever the source's state (514)"
         expect(first.optCollection.unwrap("first events")).toBe(events)
         expect(second.optCollection.unwrap("second events")).toBe(events)
         expect(events.numOwners).toBe(3)
+    })
+})
+
+describe("snapping and track lock", () => {
+    const offset = Delta + 37
+    it("Shift lands off the grid, without it and in a mirrored copy the region snaps", async () => {
+        const free = await setup(Kinds[0], false)
+        free.startDrag(false, true, offset).approve()
+        expect(free.source.position).toBe(SourcePosition + offset)
+        const snapped = await setup(Kinds[0], false)
+        snapped.startDrag(false, false, offset).approve()
+        expect(snapped.source.position).toBe(SourcePosition + Delta)
+        const mirrored = await setup(Kinds[0], false)
+        mirrored.startDrag(true, true, offset).approve()
+        expect(mirrored.selection.selected()[0].position).toBe(SourcePosition + Delta)
+    })
+    it("Alt stays on the track", async () => {
+        const {startDrag} = await setup(Kinds[0], false, 2)
+        expect(startDrag(false, false, Delta, false, 1).deltaIndex).toBe(1)
+        expect(startDrag(false, false, Delta, true, 1).deltaIndex).toBe(0)
+    })
+    it("dims the preview once the region moved", async () => {
+        const {startDrag} = await setup(Kinds[0], false)
+        expect(startDrag(false, false, 0).previewOpacity()).toBe(1.0)
+        expect(startDrag(false, false).previewOpacity()).toBe(0.5)
     })
 })

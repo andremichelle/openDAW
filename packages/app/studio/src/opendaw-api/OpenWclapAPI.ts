@@ -16,7 +16,8 @@ export class OpenWclapAPI {
     readonly #memoized: () => Promise<WclapIndex> = Promises.memoizeAsync(() =>
         retryTransient(() => fetch(`${OpenWclapAPI.IndexFile}?v=${Date.now()}`, {...OpenDAWHeaders, cache: "no-cache"})
             .then(response => response.ok ? response.json() : Promise.reject(new HttpStatus(response.status))), 3)
-            .then(json => WclapIndex.schema.parse(json)))
+            // this index lists the replaced builds from the newest on, the Community's from the oldest on
+            .then(json => WclapIndex.map(WclapIndex.schema.parse(json), entry => ({...entry, supersedes: entry.supersedes.toReversed()}))))
 
     private constructor() {}
 

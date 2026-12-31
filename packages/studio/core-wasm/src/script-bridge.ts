@@ -15,7 +15,7 @@ import {clamp, isDefined, Nullable, Provider, Terminable, tryCatch, UUID, ValueM
 import {Address} from "@opendaw/lib-box"
 import {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import {SimpleLimiter} from "@opendaw/lib-dsp"
-import {copyEvents, releaseSpielwerk, runSpielwerk, SpielwerkRuntime} from "./script-spielwerk"
+import {forwardSpielwerk, releaseSpielwerk, runSpielwerk, SpielwerkRuntime} from "./script-spielwerk"
 import {resolveFloats, SAMPLE_REF_BYTES} from "./engine-exports"
 
 const RENDER_QUANTUM = 128
@@ -106,7 +106,7 @@ class Bridge {
     renderedThisQuantum = false
     readonly sidechainSilence = new Map<number, ReadonlyArray<Float32Array>>()
     limiter: SimpleLimiter | null = null
-    spielwerk: SpielwerkRuntime | null = null
+    readonly spielwerk = new SpielwerkRuntime()
     // Spielwerk's `@no-pass` verdict for the CURRENTLY loaded script. `true` by default so a device whose script
     // never loaded (or died) forwards its input instead of muting the chain.
     pass = true
@@ -283,7 +283,7 @@ export class ScriptBridges {
                     bridge.limiter ??= new SimpleLimiter(this.#sampleRate)
                 }
                 if (bridge.kind === KIND_MIDI_EFFECT) {
-                    bridge.spielwerk = new SpielwerkRuntime()
+                    bridge.spielwerk.abandon(bridge.spielwerk.held())
                 }
                 bridge.proc = proc
                 bridge.currentUpdate = registry.update
@@ -426,7 +426,7 @@ export class ScriptBridges {
         } else if (!bridge.silenced) {
             this.#guard(bridge, () => bridge.proc?.reset?.())
         }
-        bridge.spielwerk?.reset()
+        bridge.spielwerk.reset()
     }
 
     #param(handle: number, index: number, kind: number, value: number, modulation: number): void {
@@ -466,20 +466,27 @@ export class ScriptBridges {
         if (bridge === undefined) {return 0}
         // No live Processor (never loaded, or silenced): forward the input, so a scriptless / broken Spielwerk
         // is transparent rather than a mute button. A `@no-pass` script keeps its silence, as its author asked.
-        const forward = (): number => bridge.pass ? copyEvents(this.#memory.buffer, inPtr, inCount, outPtr, outMax) : 0
+        // The notes the script left sounding end either way.
+        const runtime = bridge.spielwerk
+        const forward = (held: ReturnType<SpielwerkRuntime["held"]>): number => {
+            runtime.abandon(held)
+            return forwardSpielwerk(runtime, this.#memory.buffer, inPtr, inCount, outPtr, outMax, from, bridge.pass)
+        }
         const proc = this.#ensureProc(bridge)
-        if (proc === null || bridge.spielwerk === null || !this.#syncData(bridge, false) || !this.#deliverMessages(bridge)) {return forward()}
+        if (bridge.pass) {runtime.trackForwarded(this.#memory.buffer, inPtr, inCount)} else {runtime.endForwarded()}
+        if (proc === null || !this.#syncData(bridge, false) || !this.#deliverMessages(bridge)) {return forward(runtime.held())}
+        const held = runtime.held() // taken before the run: a failing one may have ended notes in output that is discarded
         try {
-            return runSpielwerk(bridge.spielwerk, proc, this.#memory.buffer, inPtr, inCount, outPtr, outMax, from, to, bpm, flags, s0, s1, bridge.pass)
+            return runSpielwerk(runtime, proc, this.#memory.buffer, inPtr, inCount, outPtr, outMax, from, to, bpm, flags, s0, s1, bridge.pass)
         } catch (error) {
             this.#silence(bridge, `Runtime error: ${error}`)
-            return forward()
+            return forward(held)
         }
     }
 
     #releaseNotes(handle: number, outPtr: number, outMax: number, position: number): number {
         const bridge = this.#bridges.get(handle)
-        if (bridge === undefined || bridge.spielwerk === null) {return 0}
+        if (bridge === undefined) {return 0}
         const count = releaseSpielwerk(bridge.spielwerk, this.#memory.buffer, outPtr, outMax, position)
         const reset = tryCatch(() => bridge.proc?.reset?.())
         if (reset.status === "failure") {this.#silence(bridge, `Runtime error: ${reset.error}`)}

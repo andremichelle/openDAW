@@ -7,6 +7,9 @@ import {asInstanceOf, ByteArrayInput, Option, UUID} from "@opendaw/lib-std"
 import {Address, BoxGraph, BoxSchema, Float32Field, Int32Field, PlaceholderBox, PointerField, PointerTypes, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {AudioUnitBox, BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
+import {PluginBindings} from "./PluginBindings"
+import {PluginCatalogue} from "./PluginCatalogue"
+import {PluginManifest} from "./PluginManifest"
 import {PluginResolver} from "./PluginResolver"
 import {DeviceFactory} from "../../../forge-boxes/src/schema/std/DeviceFactory"
 import {ParameterPointerRules} from "../../../forge-boxes/src/schema/std/Defaults"
@@ -40,6 +43,42 @@ const decode = (bytes: ArrayBufferLike): BoxGraph<BoxIO.TypeMap> => {
     graph.fromArrayBuffer(bytes)
     return graph
 }
+
+describe("resolveOffline for a caller that decodes the bytes it passed", () => {
+    it("knows the names without a build, bound to a version or not", () => {
+        const [bound, unbound] = ["acme.sdk.bound:DeviceBox", "acme.sdk.unbound:DeviceBox"]
+        const build = UUID.toString(UUID.generate())
+        const graphs = [bound, unbound].map(name => projectWith(gainSchema(name)))
+        PluginBindings.bind("acme.sdk.bound", build)
+        SchemaRegistry.register(gainSchema(`${bound}:${build}`))
+        graphs.forEach(({boxGraph, gain}) => {
+            const bytes = boxGraph.toArrayBuffer()
+            PluginResolver.resolveOffline(bytes)
+            expect(decode(bytes).findBox(gain.address.uuid).unwrap("device").name).toBe(gain.name)
+        })
+    })
+})
+
+// the storage and the script worker of the studio install no loader, they have to read the names a project says
+describe("a version that is not installed beside another one that is", () => {
+    const [present, missing] = [UUID.toString(UUID.generate()), UUID.toString(UUID.generate())]
+    const nameOf = (build: string) => `acme.exact:DeviceBox:${build}`
+    const manifest: PluginManifest = {
+        id: "acme.exact", key: "acme.exact", version: "2.0.0", kind: "audio-effect", name: "Exact", icon: "Flask", brief: "b", description: "d",
+        manual: "m", tags: [], boxType: nameOf(present), module: "dsp.wasm", build: UUID.asString(present), schema: gainSchema(nameOf(present))
+    }
+
+    it("keeps its name unless the realm takes the installed one for it", () => {
+        SchemaRegistry.register(gainSchema(nameOf(present)))
+        PluginCatalogue.add(manifest, {})
+        expect(PluginResolver.nameHere(nameOf(missing))).toBe(nameOf(missing))
+        PluginResolver.install(PluginResolver.NoPlugins)
+        expect(PluginResolver.nameHere(nameOf(missing))).toBe(nameOf(present))
+        PluginResolver.install(PluginResolver.NoPlugins, true)
+        expect(PluginResolver.nameHere(nameOf(missing))).toBe(nameOf(missing))
+        expect(PluginResolver.nameHere("FoldDeviceBox")).toBe("FoldDeviceBox")
+    })
+})
 
 const LANE_POINTER = 9001
 

@@ -1,6 +1,9 @@
 # Note Editor
 
-Double-click a note region to open it in the note editor. The panel left of the piano roll shows the selected notes
+Double-click a note region to open it in the note editor. **Alt + click** a note to cut it in two, together with the other
+selected notes under the cut. Hold **Shift** while editing to ignore the grid, **N** turns snapping off and on.
+
+The panel left of the piano roll shows the selected notes
 in four tabs: **Basic**, **Chance**, **Split** and **Scale**. With several notes selected, a value they do not share
 shows a dash, and a new value goes to all of them.
 
@@ -18,7 +21,8 @@ Position, duration, pitch, velocity and fine tune (cents) of the selected notes.
 
 The decision is fixed, not rolled anew on every playback. It follows from the project **seed**, the note and its
 position, so the same project always plays the same notes, also after a reload, in an export and on another
-computer. A note in a looping region decides once per loop pass, so the passes can differ. Change the seed (0 to
+computer. A note in a looping region decides once per loop pass, and every pass of the loop area decides anew,
+so the passes can differ. Change the seed (0 to
 999999) to hear another variation of the whole project.
 
 The line above the chance shows the group status of the selection.

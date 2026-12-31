@@ -16,7 +16,7 @@ import {WclapBoxes, WclapStorage} from "../wclap"
 //   openDAW/projects/<uuid>/{project.od,meta.json, image.bin}
 //   openDAW/assets/samples/<uuid>/{audio.wav,peaks.bin, meta.json} shared, uploaded once
 //   openDAW/assets/soundfonts/<uuid>/{soundfont.sf2,meta.json} shared, uploaded once
-//   openDAW/assets/plugins/<id>/plugin.odplug the .odplug plugins a project uses, written with every save
+//   openDAW/assets/plugins/<id>-<build>/plugin.odplug the .odplug plugins a project uses, written with every save
 //   openDAW/assets/wclaps/<sha256>/bundle.tar.gz locally imported WebCLAP bundles, uploaded once
 export namespace SharedFolderSync {
     export type CatalogMeta = Pick<ProjectMeta, "name" | "modified" | "created" | "tags" | "description">
@@ -191,12 +191,23 @@ export namespace SharedFolderSync {
             }
             unit++
         }
-        const pluginIds = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
-        const pluginArchives = await PluginTravel.archivesOf(pluginIds)
-        for (const [index, id] of pluginIds.entries()) {
+        const presentPlugins = new Set<string>()
+        for (const {version: {id, build}, archive} of await PluginTravel.carry(
+            PluginTravel.versionsUsedBy(project.boxGraph.boxes().map(box => box.name)))) {
             checkAbort()
-            onProgress({value: 1.0, label: `Uploading plugin ${id}`})
-            await cloudHandler.upload(pluginFile(id), pluginArchives[index])
+            // a folder per version, an entry from before versions is the plugin's id alone
+            const folder = `${id}-${build}`
+            if (archive.nonEmpty()) {
+                onProgress({value: 1.0, label: `Uploading plugin ${folder}`})
+                await cloudHandler.upload(pluginFile(folder), archive.unwrap())
+                presentPlugins.add(folder)
+            } else if (known.plugins.has(folder)) {
+                presentPlugins.add(folder)
+            } else if ((previous?.plugins ?? []).includes(id)) {
+                presentPlugins.add(id)
+            } else {
+                failed++
+            }
         }
         const presentWclaps = new Set<string>()
         const wclapIds = new Set(project.boxGraph.boxes().filter(WclapBoxes.is)
@@ -228,7 +239,7 @@ export namespace SharedFolderSync {
             },
             samples: [...presentSamples],
             soundfonts: [...presentSoundfonts],
-            plugins: pluginIds,
+            plugins: [...presentPlugins],
             wclaps: [...presentWclaps]
         }
         // Re-saving may drop an asset the project used to reference; GC it if no project keeps it alive.
@@ -246,7 +257,8 @@ export namespace SharedFolderSync {
         const base = projectFolder(uuid)
         const entry = Option.wrap((await readCatalog(cloudHandler)).projects[UUID.toString(uuid)])
         const pluginIds = entry.mapOr(({plugins}) => plugins ?? [], [])
-        await PluginTravel.install(await Promise.all(pluginIds.map(id => cloudHandler.download(pluginFile(id)))), true)
+        const pluginArchives = await Promise.all(pluginIds.map(id => cloudHandler.download(pluginFile(id))))
+        await PluginTravel.install(pluginArchives, true)
         for (const id of entry.mapOr(({wclaps}) => wclaps ?? [], [])) {
             checkAbort()
             if (await WclapStorage.exists(id)) {continue}
@@ -257,7 +269,7 @@ export namespace SharedFolderSync {
             await WclapStorage.save(id, archive)
         }
         const projectData = await cloudHandler.download(`${base}/${ProjectPaths.ProjectFile}`)
-        const project = await Project.loadAnyVersion(env, projectData)
+        const project = await Project.loadAnyVersion(env, projectData, await PluginTravel.bindingsOf(pluginArchives))
         const meta = ProjectMeta.fromJSON(JSON.parse(new TextDecoder()
             .decode(await cloudHandler.download(`${base}/${ProjectPaths.ProjectMetaFile}`))))
         const projectFiles = await cloudHandler.list(base)

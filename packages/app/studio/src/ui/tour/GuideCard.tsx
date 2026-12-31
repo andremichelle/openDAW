@@ -11,8 +11,8 @@ const className = Html.adoptStyleSheet(css, "GuideCard")
 const ringClassName = Html.adoptStyleSheet(ringCss, "GuideRing")
 
 type Construct = {
-    closeTitle: string
-    onClose: Exec
+    // a close button in the header
+    close?: { readonly title: string, readonly onClose: Exec }
     body: ReadonlyArray<HTMLElement>
     footer: ReadonlyArray<HTMLElement>
 }
@@ -23,7 +23,7 @@ export class GuideCard {
     readonly #headline: HTMLElement
     readonly #ring: HTMLElement
 
-    constructor({closeTitle, onClose, body, footer}: Construct) {
+    constructor({close, body, footer}: Construct) {
         this.#notch = <div className="notch"/>
         this.#headline = <h1/>
         this.#ring = <div className={Html.buildClassList(ringClassName, "hidden")}/>
@@ -32,9 +32,11 @@ export class GuideCard {
                 {this.#notch}
                 <header>
                     {this.#headline}
-                    <button className="close" tabIndex={-1} onclick={onClose} title={closeTitle}>
-                        <Icon symbol={IconSymbol.Close}/>
-                    </button>
+                    {isDefined(close) && (
+                        <button className="close" tabIndex={-1} onclick={close.onClose} title={close.title}>
+                            <Icon symbol={IconSymbol.Close}/>
+                        </button>
+                    )}
                 </header>
                 {body}
                 <footer>{footer}</footer>

@@ -1,4 +1,4 @@
-import {int, isInstanceOf, Iterables, Option, unitValue} from "@opendaw/lib-std"
+import {asDefined, int, isInstanceOf, Iterables, MutableObservableOption, Option, unitValue} from "@opendaw/lib-std"
 import {LoopableRegion, ValueEvent} from "@opendaw/lib-dsp"
 import {AudioRegionBoxAdapter, NoteRegionBoxAdapter, ValueRegionBoxAdapter} from "@opendaw/studio-adapters"
 import {
@@ -14,6 +14,7 @@ import {
     ValueStreamRenderer
 } from "@opendaw/studio-core"
 import {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
+import {RegionModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionModifier.ts"
 import {Context2d} from "@opendaw/lib-dom"
 import {RegionPaintBucket} from "@/ui/timeline/tracks/audio-unit/regions/RegionPaintBucket"
 import {RegionLabel} from "@/ui/timeline/RegionLabel"
@@ -24,14 +25,16 @@ import {AudioFadeHandles} from "@/ui/timeline/tracks/audio-unit/regions/AudioFad
 export namespace RegionRenderer {
     let audioRenderStrategy: AudioRenderer.Strategy = AudioRenderer.DefaultStrategy
 
+    const scratch = new MutableObservableOption<HTMLCanvasElement>()
+
     // noinspection JSUnusedGlobalSymbols
     export const setAudioRenderStrategy = (strategy: AudioRenderer.Strategy): void => {audioRenderStrategy = strategy}
 
-    export const render = (context: CanvasRenderingContext2D,
+    export const render = (laneContext: CanvasRenderingContext2D,
                            tracks: TracksManager,
                            range: TimelineRange,
                            index: int): void => {
-        const canvas = context.canvas
+        const canvas = laneContext.canvas
         const {width, height} = canvas
         const {fontFamily} = getComputedStyle(canvas)
 
@@ -48,25 +51,26 @@ export namespace RegionRenderer {
         // the modern label ends one pixel above the content, the tools above and below the edge stay apart
         const labelFill = style === "modern" ? labelHeight - dpr : labelHeight
 
-        context.clearRect(0, 0, width, height)
-        context.textBaseline = "middle"
-        context.font = `${fontSize}px ${fontFamily}`
+        laneContext.clearRect(0, 0, width, height)
+        laneContext.textBaseline = "middle"
+        laneContext.font = `${fontSize}px ${fontFamily}`
 
         const grid = true
         if (grid) {
             const {timelineBoxAdapter: {signatureTrack}} = tracks.service.project
-            context.fillStyle = "rgba(0, 0, 0, 0.3)"
+            laneContext.fillStyle = "rgba(0, 0, 0, 0.3)"
             TimeGrid.fragment(
                 signatureTrack,
                 range,
                 ({pulse}) => {
                     const x0 = Math.floor(range.unitToX(pulse)) * dpr
-                    context.fillRect(x0, 0, dpr, height)
+                    laneContext.fillRect(x0, 0, dpr, height)
                 },
                 {minLength: 32}
             )
         }
-        const renderRegions = (strategy: RegionModifyStrategy, filterSelected: boolean, hideSelected: boolean): void => {
+        const renderRegions = (context: CanvasRenderingContext2D, strategy: RegionModifyStrategy,
+                               filterSelected: boolean, hideSelected: boolean): void => {
             const optTrack = tracks.getByIndex(strategy.translateTrackIndex(index))
             if (optTrack.isEmpty()) {return}
             const trackBoxAdapter = optTrack.unwrap().trackBoxAdapter
@@ -177,10 +181,27 @@ export namespace RegionRenderer {
             }
         }
 
-        const modifier: Option<RegionModifyStrategies> = tracks.currentRegionModifier
-        const strategy = modifier.unwrapOrElse(RegionModifyStrategies.Identity)
+        const modifier: Option<RegionModifier> = tracks.currentRegionModifier
+        const strategy = modifier.mapOr<RegionModifyStrategies>(current => current, RegionModifyStrategies.Identity)
+        const previewOpacity = modifier.mapOr(current => current.previewOpacity?.() ?? 1.0, 1.0)
 
-        renderRegions(strategy.unselectedModifyStrategy(), true, !strategy.showOrigin())
-        renderRegions(strategy.selectedModifyStrategy(), false, false)
+        const hideSelected = !strategy.showOrigin() && previewOpacity === 1.0
+        renderRegions(laneContext, strategy.unselectedModifyStrategy(), true, hideSelected)
+        if (previewOpacity === 1.0) {
+            renderRegions(laneContext, strategy.selectedModifyStrategy(), false, false)
+        } else {
+            // the content renderers set their own alpha, so the preview is composited from a scratch canvas
+            if (scratch.isEmpty()) {scratch.wrap(document.createElement("canvas"))}
+            const scratchCanvas = scratch.unwrap("scratch")
+            scratchCanvas.width = width
+            scratchCanvas.height = height
+            const scratchContext = asDefined(scratchCanvas.getContext("2d"), "scratch context")
+            scratchContext.textBaseline = "middle"
+            scratchContext.font = laneContext.font
+            renderRegions(scratchContext, strategy.selectedModifyStrategy(), false, false)
+            laneContext.globalAlpha = previewOpacity
+            laneContext.drawImage(scratchCanvas, 0, 0)
+            laneContext.globalAlpha = 1.0
+        }
     }
 }

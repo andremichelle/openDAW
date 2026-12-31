@@ -1,0 +1,23 @@
+component
+  display: flex
+  flex-direction: column
+  row-gap: 0.75em
+  min-width: 20em
+
+  > ul
+    margin: 0
+    padding: 0
+    list-style: none
+    max-height: 16em
+    overflow-y: auto
+    outline: none
+    mask-image: linear-gradient(to bottom, transparent, black calc(1.5em * var(--fade-top, 0)), black calc(100% - 1.5em * var(--fade-bottom, 0)), transparent)
+
+    > li
+      display: flex
+      justify-content: space-between
+      column-gap: 2em
+      line-height: 1.6
+
+      > span:first-child
+        color: var(--color-orange)

@@ -3,6 +3,17 @@ import {CommunityAPI} from "./CommunityAPI"
 import {OpenWclapAPI} from "./OpenWclapAPI"
 import {WclapIndex, WclapIndexEntry, WclapIndexFolder} from "./WclapIndex"
 
+// The published builds that openDAW's odPlugs on the Community replaced: not offered any more, projects still load them
+export const ReplacedByOdplugs: ReadonlySet<string> = new Set([
+    "ba45a648-049a-4ed2-8769-7910cd991e1e", // Helm
+    "cbce010f-ca0f-4807-97b5-0b86cb0991d7", // OB-Xf
+    "6fec82d3-cd6b-4575-99d6-1507c654cf71", // Odin2
+    "1d87493a-1a05-440f-9808-47c60cce2918", // ProTracker
+    "2f624667-d640-4dc2-8c66-0ed6b09e8ea2", // Radar
+    "43285f65-0e01-4a8b-ab2f-a96437d38de4", // Six Sines
+    "cf31fb65-736e-4299-9f1f-bd11fa184dab" // Xenon
+])
+
 const hasContent = (folder: WclapIndexFolder): boolean =>
     (folder.wclaps?.length ?? 0) > 0 || (folder.folders ?? []).some(hasContent)
 
@@ -15,7 +26,10 @@ export class WclapCatalog {
 
     async trees(): Promise<{ cloud: WclapIndex, community: WclapIndex }> {
         const [cloud, community] = await Promise.all([OpenWclapAPI.get().tree(), CommunityAPI.get().wclaps()])
-        return {cloud, community: {...community, folders: community.folders.filter(hasContent)}}
+        return {
+            cloud: WclapIndex.hide(cloud, ReplacedByOdplugs),
+            community: WclapIndex.hide({...community, folders: community.folders.filter(hasContent)}, ReplacedByOdplugs)
+        }
     }
 
     async tree(): Promise<WclapIndex> {

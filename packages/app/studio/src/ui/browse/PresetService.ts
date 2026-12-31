@@ -17,16 +17,20 @@ import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
 import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 import {Files} from "@opendaw/lib-dom"
-import {Box, IndexedBox} from "@opendaw/lib-box"
-import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PresetDecoder, PresetEncoder, PresetHeader} from "@opendaw/studio-adapters"
+import {Box, DeviceSchemaBox, IndexedBox} from "@opendaw/lib-box"
+import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PluginBoxNames, PluginDeviceKey, PluginPresets, PresetDecoder, PresetEncoder, PresetHeader, TransferUtils} from "@opendaw/studio-adapters"
 import {
     AudioEffectChainPresetMeta,
     AudioEffectPresetMeta,
     EffectFactories,
     FilePickerAcceptTypes,
+    InstrumentPresetKey,
     InstrumentPresetMeta,
     MidiEffectChainPresetMeta,
     MidiEffectPresetMeta,
+    PluginFactories,
+    PluginPresetFiles,
+    PluginUpdates,
     PresetBundle,
     PresetCategory,
     PresetEntry,
@@ -41,6 +45,8 @@ import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
+import {PresetOrigins} from "@/ui/browse/PresetOrigins"
+import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {PluginActions} from "@/ui/plugins/PluginActions"
 import type {StudioService} from "@/service/StudioService"
 
@@ -193,6 +199,36 @@ export class PresetService {
         this.#cursors.set(cursorKeyFor(adapter), identityOf(entry))
     }
 
+    // a preset is about to be loaded into the device, which keeps its box: an undo leads back to what it is now
+    beforePreset({box}: DeviceBoxAdapter): void {
+        PresetOrigins.begin(box)
+        if (box instanceof DeviceSchemaBox) {PluginPresetChoice.begin(box)}
+    }
+
+    // the device has a preset that is in no list here (one a plugin brings along)
+    clearCursor(adapter: DeviceBoxAdapter): void {
+        this.#cursors.delete(cursorKeyFor(adapter))
+        PresetOrigins.clear(adapter.box)
+    }
+
+    // the save dialog's fields before Share on the Community…: those of the user's preset the device came from, where it is one of
+    // this kind and device. An empty dialog for a new preset
+    #suggestionFor(box: Box, category: PresetCategory, deviceKey: string): Partial<PresetDialogs.SaveInput> {
+        if (this.#onSaved === null) {return {}}
+        const origin = PresetOrigins.find(box, this.userIndex.getValue(),
+            preset => preset.category === category && deviceKeyOf(preset) === deviceKey)
+        return isDefined(origin)
+            ? {suggestedName: origin.name, suggestedDescription: origin.description, suggestedTags: origin.tags} : {}
+    }
+
+    // the device is the user preset it was just saved as, the step buttons of its header go on from there
+    #chooseSaved(box: Box, meta: PresetMeta): void {
+        PresetOrigins.save(box, meta)
+        if (box instanceof DeviceSchemaBox && PluginDeviceKey.ofBox(box).nonEmpty()) {
+            PluginPresetChoice.choose(box, {...meta, source: "user"} as PresetEntry)
+        }
+    }
+
     // Apply a preset to a specific device — replaces in place and updates the
     // cursor so subsequent next/prev clicks step from the newly-applied entry.
     // For "instrument" entries, keeps existing effects + timeline; for
@@ -216,19 +252,25 @@ export class PresetService {
             RuntimeNotifier.notify({message: "A rack preset cannot be loaded into a layer.", icon: "Warning"})
             return
         }
+        if (await this.#applyInPlace(adapter, entry, bytes)) {
+            PresetOrigins.load(adapter.box, entry)
+            if (adapter.box instanceof DeviceSchemaBox) {PluginPresetChoice.choose(adapter.box, entry)}
+            this.#cursors.set(cursorKey, identityOf(entry))
+            return
+        }
         if (host instanceof InstrumentCompositeCellBoxAdapter && entry.category === "instrument") {
-            this.project.editing.modify(() => {
+            PresetOrigins.placing(this.project.boxGraph, entry, () => this.project.editing.modify(() => {
                 const attempt = PresetDecoder.replaceLayerInstrument(bytes, host.box)
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             this.project.loadScriptDevices()
             this.#cursors.set(cursorKey, identityOf(entry))
             return
         }
         if (entry.category === "instrument") {
-            this.project.editing.modify(() => {
+            PresetOrigins.placing(this.project.boxGraph, entry, () => this.project.editing.modify(() => {
                 const attempt = PresetDecoder.replaceAudioUnit(bytes, audioUnitBox, {
                     keepMIDIEffects: true,
                     keepAudioEffects: true,
@@ -237,15 +279,15 @@ export class PresetService {
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             this.project.loadScriptDevices()
         } else if (entry.category === "audio-unit") {
-            this.project.editing.modify(() => {
+            PresetOrigins.placing(this.project.boxGraph, entry, () => this.project.editing.modify(() => {
                 const attempt = PresetDecoder.replaceAudioUnit(bytes, audioUnitBox)
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             this.project.loadScriptDevices()
         } else if (entry.category === "audio-effect" || entry.category === "midi-effect") {
             if (!Devices.isEffect(adapter)) {return}
@@ -262,7 +304,7 @@ export class PresetService {
                 RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 return
             }
-            this.project.editing.modify(() => {
+            PresetOrigins.placing(this.project.boxGraph, entry, () => this.project.editing.modify(() => {
                 // Insert first, delete the replaced effect only on success. insertEffectChain validates before
                 // mutating, so a corrupt preset returns a failure without touching the graph; deleting first would
                 // commit the delete (modify only rolls back on a throw) and leave a detached effect behind (#1015).
@@ -272,12 +314,34 @@ export class PresetService {
                     return
                 }
                 Devices.deleteEffectDevices([effect])
-            })
+            }))
             this.project.loadScriptDevices()
         } else {
             return
         }
         this.#cursors.set(cursorKey, identityOf(entry))
+    }
+
+    // A plugin whose sound lies in its values alone keeps its device, as with the presets it brings along: its window stays
+    // open and its automation stays. Not when the device or the preset has more (samples, modulators, boxes of its own)
+    async #applyInPlace(adapter: DeviceBoxAdapter, {category}: PresetEntry, bytes: ArrayBuffer): Promise<boolean> {
+        const {box} = adapter
+        if (category !== "instrument" && category !== "audio-effect" && category !== "midi-effect") {return false}
+        if (!(box instanceof DeviceSchemaBox) || PluginDeviceKey.ofBox(box).isEmpty()) {return false}
+        const source = PresetDecoder.readDevice(bytes, category).unwrapOrUndefined()
+        if (PluginBoxNames.isUnversioned(box.name) && source?.name !== box.name) {return false}
+        if (!(source instanceof DeviceSchemaBox) || PluginBoxNames.plainOf(source.name) !== PluginBoxNames.plainOf(box.name)) {return false}
+        if ([source, box].some(device => TransferUtils.deviceDependencies(device).length > 0)) {return false}
+        const converted = await Promises.tryCatch(PluginUpdates.convert(source, box.name))
+        if (!box.isAttached()) {return true}
+        if (converted.status === "rejected") {
+            console.warn(converted.error)
+            RuntimeNotifier.notify({message: "The preset was made with another version of the plugin, the device is replaced by it.", icon: "Info"})
+            return false
+        }
+        this.beforePreset(adapter)
+        this.project.editing.modify(() => PluginPresets.copy(converted.value, box, PluginPresetFiles.of(box.name).unwrapOrUndefined()))
+        return true
     }
 
     #stepPreset(category: PresetCategory,
@@ -342,17 +406,18 @@ export class PresetService {
     #effectLabelFromBox(box: IndexedBox): string {
         const adapter = this.project.boxAdapters.adapterFor(box, Devices.isAny)
         const value = adapter.labelField.getValue()
-        return value.length > 0 ? value : EffectFactories.keyOfBox(box) ?? box.name
+        return value.length > 0 ? value : EffectFactories.keyOfBox(box) ?? PluginDeviceKey.ofBox(box).mapOr(PluginDeviceKey.nameOf, box.name)
     }
 
     async saveAsSingleEffectPreset(category: PresetEffectKind,
                                    deviceKey: string,
                                    effect: IndexedBox): Promise<void> {
         const dialog = await Promises.tryCatch(PresetDialogs.showSavePresetDialog({
-            headline: `Save ${deviceKey} Preset`,
+            headline: `Save ${PluginDeviceKey.nameOf(deviceKey)} Preset`,
             suggestedName: this.#effectLabelFromBox(effect),
             suggestedDescription: "",
-            showTimelineToggle: false
+            showTimelineToggle: false,
+            ...this.#suggestionFor(effect, category, deviceKey)
         }))
         if (dialog.status === "rejected") {
             if (Errors.isAbort(dialog.error)) {return}
@@ -366,7 +431,7 @@ export class PresetService {
                 category: "audio-effect",
                 uuid: UUID.toString(UUID.generate()),
                 name: dialog.value.name,
-                device: deviceKey as EffectFactories.AudioEffectKeys,
+                device: deviceKey as AudioEffectPresetMeta["device"],
                 description: dialog.value.description,
                 tags: dialog.value.tags,
                 created: now,
@@ -376,13 +441,14 @@ export class PresetService {
                 category: "midi-effect",
                 uuid: UUID.toString(UUID.generate()),
                 name: dialog.value.name,
-                device: deviceKey as EffectFactories.MidiEffectKeys,
+                device: deviceKey as MidiEffectPresetMeta["device"],
                 description: dialog.value.description,
                 tags: dialog.value.tags,
                 created: now,
                 modified: now
             } satisfies MidiEffectPresetMeta
         await this.#saveNew(meta, bytes)
+        this.#chooseSaved(effect, meta)
     }
 
     async saveAsChainPreset(kind: PresetHeader.ChainKind, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -424,7 +490,7 @@ export class PresetService {
         await this.#saveNew(meta, bytes)
     }
 
-    async saveAsInstrumentPreset(deviceKey: InstrumentFactories.Keys,
+    async saveAsInstrumentPreset(deviceKey: InstrumentPresetKey,
                                  sourceUuid: UUID.String,
                                  options?: {excludeEffects?: boolean}): Promise<void> {
         const layerInstrument = this.#layerInstrumentForUuid(sourceUuid)
@@ -435,11 +501,12 @@ export class PresetService {
         if (isAbsent(inputBox)) {return}
         const adapter = this.project.boxAdapters.adapterFor(inputBox, Devices.isAny)
         const labeled = adapter.labelField.getValue()
-        const suggestedName = labeled.length > 0 ? labeled : deviceKey
+        const suggestedName = labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(deviceKey)
         const dialog = await Promises.tryCatch(PresetDialogs.showSavePresetDialog({
-            headline: `Save ${deviceKey} Preset`,
+            headline: `Save ${PluginDeviceKey.nameOf(deviceKey)} Preset`,
             suggestedName,
-            suggestedDescription: ""
+            suggestedDescription: "",
+            ...this.#suggestionFor(inputBox, "instrument", deviceKey)
         }))
         if (dialog.status === "rejected") {
             if (Errors.isAbort(dialog.error)) {return}
@@ -465,6 +532,7 @@ export class PresetService {
                 }
                 : {includeTimeline: dialog.value.includeTimeline}
         await this.#saveNew(meta, PresetEncoder.encode(audioUnitBox, encodeOptions))
+        this.#chooseSaved(inputBox, meta)
     }
 
     async saveAsRackPreset(instrumentUuid: UUID.String,
@@ -473,15 +541,16 @@ export class PresetService {
         if (isAbsent(audioUnitBox)) {return}
         const inputBox = audioUnitBox.input.pointerHub.incoming().at(0)?.box
         if (isAbsent(inputBox)) {return}
-        const instrument = InstrumentFactories.keyOfBox(inputBox)
+        const instrument = PluginFactories.instrumentKeyOf(inputBox).unwrapOrUndefined()
         if (!isDefined(instrument)) {return}
         const adapter = this.project.boxAdapters.adapterFor(inputBox, Devices.isAny)
         const labeled = adapter.labelField.getValue()
-        const suggestedName = labeled.length > 0 ? labeled : instrument
+        const suggestedName = labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(instrument)
         const dialog = await Promises.tryCatch(PresetDialogs.showSavePresetDialog({
             headline: "Save as Rack",
             suggestedName,
-            suggestedDescription: ""
+            suggestedDescription: "",
+            ...this.#suggestionFor(inputBox, "audio-unit", instrument)
         }))
         if (dialog.status === "rejected") {
             if (Errors.isAbort(dialog.error)) {return}
@@ -509,6 +578,7 @@ export class PresetService {
                     DeviceBoxUtils.isChainEffectOf(box, audioUnitBox) && !keep.has(UUID.toString(box.address.uuid))
             })
         await this.#saveNew(meta, bytes)
+        PresetOrigins.save(inputBox, meta)
     }
 
     async overwriteEffectPreset(entry: PresetEntry, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -525,6 +595,7 @@ export class PresetService {
         if (!approved) {return}
         const kind = isAudio ? PresetHeader.ChainKind.Audio : PresetHeader.ChainKind.Midi
         await PresetStorage.save({...meta, modified: Date.now()}, PresetEncoder.encodeEffects(effects, kind))
+        if (entry.category === "audio-effect" || entry.category === "midi-effect") {this.#chooseSaved(effects[0], meta)}
     }
 
     async overwriteInstrumentPreset(entry: PresetEntry, instrumentUuid: UUID.String): Promise<void> {
@@ -541,6 +612,7 @@ export class PresetService {
             if (!approved) {return}
             await PresetStorage.save({...meta, hasTimeline: false, modified: Date.now()},
                 PresetEncoder.encodeLayerInstrument(layerInstrument.unwrap().box))
+            this.#chooseSaved(layerInstrument.unwrap().box, meta)
             return
         }
         const audioUnitBox = this.#audioUnitBoxForInstrumentUuid(instrumentUuid)
@@ -553,6 +625,8 @@ export class PresetService {
                 includeTimeline: timeline,
                 excludeEffect: (box: Box) => DeviceBoxUtils.isChainEffectOf(box, audioUnitBox)
             }))
+        const instrument = audioUnitBox.input.pointerHub.incoming().at(0)?.box
+        if (isDefined(instrument)) {this.#chooseSaved(instrument, meta)}
     }
 
     async overwriteRackPreset(entry: PresetEntry, instrumentUuid: UUID.String): Promise<void> {
@@ -561,13 +635,14 @@ export class PresetService {
         const audioUnitBox = this.#audioUnitBoxForInstrumentUuid(instrumentUuid)
         if (isAbsent(audioUnitBox)) {return}
         const inputBox = audioUnitBox.input.pointerHub.incoming().at(0)?.box
-        const instrument = isDefined(inputBox) ? InstrumentFactories.keyOfBox(inputBox) : undefined
+        const instrument = isDefined(inputBox) ? PluginFactories.instrumentKeyOf(inputBox).unwrapOrUndefined() : undefined
         if (!isDefined(instrument)) {return}
         const includeTimeline = await this.#confirmOverwrite(entry, "the entire audio unit")
         if (includeTimeline.isEmpty()) {return}
         const timeline = includeTimeline.unwrap()
         await PresetStorage.save({...meta, instrument, hasTimeline: timeline, modified: Date.now()},
             PresetEncoder.encode(audioUnitBox, {includeTimeline: timeline}))
+        if (isDefined(inputBox)) {PresetOrigins.save(inputBox, meta)}
     }
 
     async #confirmOverwrite(entry: PresetEntry, what: string): Promise<Option<boolean>> {
@@ -626,22 +701,6 @@ export class PresetService {
         const saved = await Promises.tryCatch(Files.save(bundle.value, {
             suggestedName: `${entry.name}.opb`,
             types: [FilePickerAcceptTypes.PresetBundleFileType]
-        }))
-        if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
-    }
-
-    // the preset.odp of a commons pull request, its meta.json is written on GitHub
-    async savePresetForCommunity(entry: PresetEntry): Promise<void> {
-        if (entry.source !== "user") {return}
-        const loaded = await Promises.tryCatch(PresetStorage.load(UUID.parse(entry.uuid)))
-        if (loaded.status === "rejected") {
-            console.warn(loaded.error)
-            RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
-            return
-        }
-        const saved = await Promises.tryCatch(Files.save(loaded.value, {
-            suggestedName: "preset.odp",
-            types: [FilePickerAcceptTypes.PresetFileType]
         }))
         if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
     }
@@ -782,12 +841,13 @@ export class PresetService {
                 ? Option.wrap(adapter) : Option.None)
     }
 
-    async #saveLayerInstrumentPreset(deviceKey: InstrumentFactories.Keys, adapter: DeviceBoxAdapter): Promise<void> {
+    async #saveLayerInstrumentPreset(deviceKey: InstrumentPresetKey, adapter: DeviceBoxAdapter): Promise<void> {
         const labeled = adapter.labelField.getValue()
         const dialog = await Promises.tryCatch(PresetDialogs.showSavePresetDialog({
-            headline: `Save ${deviceKey} Preset`,
-            suggestedName: labeled.length > 0 ? labeled : deviceKey,
-            suggestedDescription: ""
+            headline: `Save ${PluginDeviceKey.nameOf(deviceKey)} Preset`,
+            suggestedName: labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(deviceKey),
+            suggestedDescription: "",
+            ...this.#suggestionFor(adapter.box, "instrument", deviceKey)
         }))
         if (dialog.status === "rejected") {
             if (Errors.isAbort(dialog.error)) {return}
@@ -806,6 +866,7 @@ export class PresetService {
             hasTimeline: false
         }
         await this.#saveNew(meta, PresetEncoder.encodeLayerInstrument(adapter.box))
+        this.#chooseSaved(adapter.box, meta)
     }
 
     #audioUnitBoxForInstrumentUuid(uuid: UUID.String): Nullable<AudioUnitBox> {
@@ -873,13 +934,13 @@ export class PresetService {
             const field = DeviceHost.chainFieldOf(host, accepts).unwrap(`${accepts} chain`)
             const insertIndex = field.pointerHub.incoming().length
             const chainKind = isMidi ? PresetHeader.ChainKind.Midi : PresetHeader.ChainKind.Audio
-            this.project.editing.modify(() => {
+            PresetOrigins.placing(this.project.boxGraph, entry, () => this.project.editing.modify(() => {
                 const attempt = PresetDecoder.insertEffectChain(
                     loaded.value, field, insertIndex, chainKind)
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             this.project.loadScriptDevices()
         }
     }

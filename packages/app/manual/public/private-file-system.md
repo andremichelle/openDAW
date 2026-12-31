@@ -1,6 +1,6 @@
 # openDAW File System
 
-openDAW stores your projects and samples in the
+openDAW stores your projects, samples, presets and plugins in the
 [Origin private file system](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) (
 OPFS).
 
@@ -24,3 +24,8 @@ follow these steps:
 * Click Exceptions and enter the openDAW studio URL `https://opendaw.studio`
 * Select Allow and confirm the changes
 * Restart Firefox for the settings to take effect
+
+## See what is stored
+
+Click **Storage** in the footer. The page lists everything openDAW stores on this device with its size, and lets you delete what no
+project uses.

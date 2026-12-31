@@ -2,7 +2,7 @@ import {describe, expect, it, vi} from "vitest"
 import {asInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {Key, Shortcut, ShortcutDefinitions} from "@opendaw/lib-dom"
 import {AudioUnitGroups, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {AudioUnitBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, InstrumentCompositeBox} from "@opendaw/studio-boxes"
 import type {Project} from "@opendaw/studio-core"
 import {ShortcutStorage, ShortcutStore} from "@/service/ShortcutStorage"
 import {GlobalShortcutsFactory} from "@/ui/shortcuts/GlobalShortcuts"
@@ -26,13 +26,19 @@ const setup = async () => {
     ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
 }
 
-const createUnits = (project: Project, count: number): ReadonlyArray<AudioUnitBox> =>
-    project.editing.modify(() => Array.from({length: count}, () =>
+const createUnits = (project: Project, count: number): ReadonlyArray<AudioUnitBox> => {
+    const units = project.editing.modify(() => Array.from({length: count}, () =>
         project.api.createAnyInstrument(InstrumentFactories.Neon).audioUnitBox)).unwrap()
+    project.editing.modify(() => project.audioUnitSelection.deselectAll())
+    return units
+}
 const expectSelected = (project: Project, expected: ReadonlyArray<AudioUnitBox>): void => {
     const toKeys = (units: ReadonlyArray<AudioUnitBox>) => units.map(unit => UUID.toString(unit.address.uuid)).toSorted()
     expect(toKeys(project.audioUnitSelection.selected())).toEqual(toKeys(expected))
 }
+
+const press = (init: Partial<PointerEvent> = {}): PointerEvent =>
+    ({button: 0, shiftKey: false, ctrlKey: false, metaKey: false, ...init}) as PointerEvent
 
 describe("track selection", () => {
     it("selects only the pressed track and adds or removes with toggle", async () => {
@@ -53,6 +59,151 @@ describe("track selection", () => {
         expectSelected(project, [b])
         expect(TrackGrouping.pressTrack(project, b, "replace")).toBeNull()
         expectSelected(project, [b])
+        project.terminate()
+    })
+    it("editing a region selects its track with it, in one undo step", async () => {
+        const project = await setup()
+        const [a, b] = createUnits(project, 2)
+        const region = project.editing.modify(() => {
+            const track = project.api.createNoteTrack(b)
+            return project.api.createNoteRegion({trackBox: track, position: 0, duration: 3840})
+        }).unwrap()
+        const isEditing = (unit: AudioUnitBox) => project.userEditingManager.audioUnit.isEditing(unit.editing)
+        project.editing.modify(() => {
+            project.userEditingManager.audioUnit.edit(a.editing)
+            TrackGrouping.selectTracks(project, [a])
+        })
+        TrackGrouping.editContent(project, Option.wrap(b), region, false, press())
+        expectSelected(project, [b])
+        expect(isEditing(b)).toBe(true)
+        expect(project.userEditingManager.timeline.isEditing(region)).toBe(false)
+        project.editing.undo()
+        expectSelected(project, [a])
+        expect(isEditing(a)).toBe(true)
+        TrackGrouping.editContent(project, Option.wrap(b), region, true, press())
+        expect(project.userEditingManager.timeline.isEditing(region)).toBe(true)
+        project.terminate()
+    })
+    it("editing a region of the edited track selects that track again and keeps a multi-selection it is in", async () => {
+        const project = await setup()
+        const [a, b, c] = createUnits(project, 3)
+        const region = project.editing.modify(() => {
+            const track = project.api.createNoteTrack(b)
+            return project.api.createNoteRegion({trackBox: track, position: 0, duration: 3840})
+        }).unwrap()
+        project.editing.modify(() => {
+            project.userEditingManager.audioUnit.edit(b.editing)
+            TrackGrouping.selectTracks(project, [a])
+        })
+        TrackGrouping.editContent(project, Option.wrap(b), region, false, press())
+        expectSelected(project, [b])
+        project.editing.modify(() => TrackGrouping.selectTracks(project, [b, c]))
+        TrackGrouping.editContent(project, Option.wrap(b), region, false, press())
+        expectSelected(project, [b, c])
+        project.terminate()
+    })
+    it("Shift, Cmd and right-click on a region leave the track selection alone, its devices show", async () => {
+        const project = await setup()
+        const [a, b, c] = createUnits(project, 3)
+        const region = project.editing.modify(() => {
+            const track = project.api.createNoteTrack(c)
+            return project.api.createNoteRegion({trackBox: track, position: 0, duration: 3840})
+        }).unwrap()
+        const {userEditingManager: {audioUnit}} = project
+        for (const event of [press({shiftKey: true}), press({ctrlKey: true, metaKey: true}), press({ctrlKey: true}), press({button: 2})]) {
+            project.editing.modify(() => {
+                audioUnit.edit(a.editing)
+                TrackGrouping.selectTracks(project, [a, b])
+            })
+            TrackGrouping.editContent(project, Option.wrap(c), region, false, event)
+            expectSelected(project, [a, b])
+            expect(audioUnit.isEditing(c.editing)).toBe(true)
+        }
+        TrackGrouping.editContent(project, Option.wrap(c), region, false, press())
+        expectSelected(project, [c])
+        project.terminate()
+    })
+    it("editing content of the output clears the track selection", async () => {
+        const project = await setup()
+        const [a, b] = createUnits(project, 2)
+        const output = project.rootBoxAdapter.audioUnits.adapters().find(unit => unit.isOutput)!.box
+        const region = project.editing.modify(() => {
+            const track = project.api.createNoteTrack(b)
+            return project.api.createNoteRegion({trackBox: track, position: 0, duration: 3840})
+        }).unwrap()
+        project.editing.modify(() => TrackGrouping.selectTracks(project, [a]))
+        TrackGrouping.editContent(project, Option.wrap(output), region, false, press())
+        expectSelected(project, [])
+        project.terminate()
+    })
+    it("editing a track without content selects it, in one undo step, and keeps a multi-selection it is in", async () => {
+        const project = await setup()
+        const [a, b, c] = createUnits(project, 3)
+        const isEditing = (unit: AudioUnitBox) => project.userEditingManager.audioUnit.isEditing(unit.editing)
+        project.editing.modify(() => {
+            project.userEditingManager.audioUnit.edit(a.editing)
+            TrackGrouping.selectTracks(project, [a])
+        })
+        TrackGrouping.editTrack(project, Option.wrap(b))
+        expectSelected(project, [b])
+        expect(isEditing(b)).toBe(true)
+        project.editing.undo()
+        expectSelected(project, [a])
+        expect(isEditing(a)).toBe(true)
+        project.editing.modify(() => TrackGrouping.selectTracks(project, [b, c]))
+        TrackGrouping.editTrack(project, Option.wrap(b))
+        expectSelected(project, [b, c])
+        expect(isEditing(b)).toBe(true)
+        TrackGrouping.editTrack(project, Option.None)
+        expectSelected(project, [b, c])
+        project.terminate()
+    })
+    it("keeps an open layer of the track open and leaves it for another track", async () => {
+        const project = await setup()
+        const [a] = createUnits(project, 1)
+        const {unit, cell} = project.editing.modify(() => {
+            const {audioUnitBox, instrumentBox} = project.api.createInstrument(InstrumentFactories.InstrumentComposite)
+            const cell = project.api.createCompositeLayer(asInstanceOf(instrumentBox, InstrumentCompositeBox), InstrumentFactories.Neon).result().cellBox
+            return {unit: audioUnitBox, cell}
+        }).unwrap()
+        const {audioUnit} = project.userEditingManager
+        project.editing.modify(() => audioUnit.edit(cell))
+        TrackGrouping.editTrack(project, Option.wrap(unit))
+        expect(audioUnit.isEditing(cell)).toBe(true)
+        TrackGrouping.editTrack(project, Option.wrap(a))
+        expect(audioUnit.isEditing(a.editing)).toBe(true)
+        expectSelected(project, [a])
+        project.terminate()
+    })
+    it("a lane press switches the track only with the plain primary button", async () => {
+        const project = await setup()
+        const [a, b] = createUnits(project, 2)
+        TrackGrouping.editTrack(project, Option.wrap(a))
+        const press = (init: Partial<PointerEvent>) =>
+            TrackGrouping.pressLane(project, Option.wrap(b), {button: 0, shiftKey: false, ctrlKey: false, metaKey: false, ...init} as PointerEvent)
+        press({shiftKey: true})
+        press({ctrlKey: true, metaKey: true})
+        press({button: 2})
+        expectSelected(project, [a])
+        press({})
+        expectSelected(project, [b])
+        project.terminate()
+    })
+    it("switching the track during a recording keeps the take one undo step", async () => {
+        const project = await setup()
+        const [a, b] = createUnits(project, 2)
+        TrackGrouping.editTrack(project, Option.wrap(a))
+        vi.spyOn(project, "isRecording").mockReturnValue(true)
+        const record = () => project.editing.modify(() => {project.api.createNoteTrack(a)}, false)
+        const before = a.tracks.pointerHub.incoming().length
+        record()
+        TrackGrouping.editTrack(project, Option.wrap(b))
+        record()
+        project.editing.mark()
+        expect(a.tracks.pointerHub.incoming()).toHaveLength(before + 2)
+        project.editing.undo()
+        expect(a.tracks.pointerHub.incoming()).toHaveLength(before)
+        expectSelected(project, [a])
         project.terminate()
     })
     it("keeps a multi-selection on press for dragging and collapses it on release", async () => {

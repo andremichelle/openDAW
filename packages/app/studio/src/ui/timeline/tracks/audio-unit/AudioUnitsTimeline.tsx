@@ -139,7 +139,7 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
     const isNewUnit = (dragData: AnyDragData): boolean =>
         (dragData.type === "instrument" && dragData.device !== null)
         || (dragData.type === "preset" && (dragData.category === "instrument" || dragData.category === "audio-unit"))
-        || (dragData.type === "script" && dragData.script.target === "apparat")
+        || (dragData.type === "script" && dragData.script.kind === "apparat")
         || dragData.type === "soundfont"
         || draggedPad(dragData).nonEmpty()
     lifecycle.ownAll(

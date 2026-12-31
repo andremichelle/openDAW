@@ -24,6 +24,10 @@ RewriteRule ^(.*)$ $1.br [QSA,L]
 # /<env>/manuals path before the fallback below runs, so the redirect is switched off.
 DirectorySlash Off
 
+# Pages that moved into another one
+RewriteRule ^community-(webclaps|presets|scripts)$ /manuals/community [R=301,L]
+RewriteRule ^(create-webclap-with-ai|opendaw-plugins)$ /manuals/custom-plugins [R=301,L]
+
 # A page path loads its prerendered file (own title, description, canonical), the URL stays as it is
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f

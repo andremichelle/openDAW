@@ -4,7 +4,7 @@ import {RuntimeNotifier} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {CommunityLink} from "@/community/CommunityLink"
 import {CommunityConnection} from "@/community/CommunityConnection"
-import {PublishCommunity} from "@/community/PublishCommunity"
+import {CommunityConnect} from "@/community/CommunityConnect"
 
 export const CommunityConnectRoute = "/community-connect"
 
@@ -22,16 +22,15 @@ const exchange = async (): Promise<void> => {
             message: `This link does not come from the openDAW Community. ${TryAgain}`
         })
     }
-    const dialog = RuntimeNotifier.progress({headline: "Connecting..."})
-    const {status, value: connection, error} = await Promises.tryCatch(
-        PublishCommunity.connect(from.unwrap("from"), code))
-    dialog.terminate()
+    const {status, value: approved, error} = await Promises.tryCatch(CommunityConnect.run(from.unwrap("from"), code))
     if (status === "rejected") {
         return RuntimeNotifier.info({
             headline: "Could not connect",
             message: `${error instanceof Error ? error.message : String(error)} ${TryAgain}`
         })
     }
+    if (approved.isEmpty()) {return}
+    const connection = approved.unwrap()
     if (!CommunityConnection.store(connection)) {
         return RuntimeNotifier.info({
             headline: "Could not connect",

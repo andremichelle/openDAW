@@ -169,7 +169,7 @@ export namespace TutorialPlayer {
                     this.#isHeard ||= action.type === "listen" && isPlaying
                     const part = `Part ${chapter + 1} of ${chapters}`
                     this.#present(this.#stages.of(position), {
-                        headline, text, closeLabel: "Quit", hasNext: this.#isHeard, isBusy: false, likePage: "",
+                        headline, text, closeLabel: "Quit", isCloseFaint: true, hasNext: this.#isHeard, isBusy: false, likePage: "",
                         status: steps > 1 ? `${part}, step ${step + 1} of ${steps}` : part
                     })
                 }
@@ -207,7 +207,7 @@ export namespace TutorialPlayer {
                 highlight: this.#highlight.flatMap(highlight => highlight.dialog.isEmpty()
                     ? Option.wrap({...highlight, ring: Option.None}) : Option.None), reveal: Option.None
             }, {
-                headline: "Done", text: this.#tutorial.closing, closeLabel: "Close", hasNext: false, status: "",
+                headline: "Done", text: this.#tutorial.closing, closeLabel: "Close", isCloseFaint: false, hasNext: false, status: "",
                 isBusy: this.#isReporting, likePage: this.#page
             })
         }

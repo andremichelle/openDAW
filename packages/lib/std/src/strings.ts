@@ -14,6 +14,11 @@ export namespace Strings {
 
     export const endsWithDigit = (str: string): boolean => /\d$/.test(str)
 
+    // "Kick, Snare and 3 more"
+    export const enumerate = (values: ReadonlyArray<string>, limit: number = 5): string => values.length > limit
+        ? `${values.slice(0, limit).join(", ")} and ${values.length - limit} more`
+        : values.join(", ")
+
     // UTF-8
     export const toArrayBuffer = (str: string): ArrayBuffer => {
         const buffer = new ArrayBuffer(str.length)

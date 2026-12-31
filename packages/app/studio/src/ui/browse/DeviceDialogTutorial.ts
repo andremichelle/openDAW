@@ -1,7 +1,8 @@
 import {Func, isDefined, Lifecycle, ObservableOption, Predicate} from "@opendaw/lib-std"
 import {DeviceEntry} from "@/ui/browse/DeviceCatalog"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
-import {DeviceBrowserItem, DeviceBrowserTarget, TutorialTargets} from "@/tutorial/TutorialTargets"
+import {PluginDeviceKey} from "@opendaw/studio-adapters"
+import {DeviceBrowserItem, DeviceBrowserTarget, TutorialPlugin, TutorialTargets} from "@/tutorial/TutorialTargets"
 
 export namespace DeviceDialogTutorial {
     type Construct = Omit<DeviceBrowserTarget, "placeOf" | "isPicked"> & {
@@ -17,9 +18,21 @@ export namespace DeviceDialogTutorial {
         readonly elementOf: Func<DeviceEntry, HTMLElement>
     }
 
+    // shared on the community or installed already, not a preset for it
+    const isOdplug = ({kind, deviceKey}: DeviceEntry): boolean =>
+        (kind === "community-plugin" || kind === "device") && PluginDeviceKey.is(deviceKey)
+
+    const isPlugin = (entry: DeviceEntry, {id}: TutorialPlugin): boolean => isOdplug(entry)
+        ? entry.deviceKey === PluginDeviceKey.of(id)
+        : entry.kind === "wclap" && entry.key.endsWith(`:${id}`)
+
+    // the odPlug that took the place of a WebCLAP has the same name
+    const isNamesake = (entry: DeviceEntry, {name}: TutorialPlugin): boolean =>
+        isOdplug(entry) && entry.name.toLowerCase() === name.toLowerCase()
+
     const isItem = (entry: DeviceEntry, {key, preset, plugin, script}: DeviceBrowserItem): boolean => {
+        if (isDefined(plugin)) {return isPlugin(entry, plugin) || isNamesake(entry, plugin)}
         if (entry.deviceKey !== key) {return false}
-        if (isDefined(plugin)) {return entry.kind === "wclap" && entry.key.endsWith(`:${plugin}`)}
         if (isDefined(script)) {return entry.key === `community-script:${script}`}
         return isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device"
     }
@@ -31,7 +44,9 @@ export namespace DeviceDialogTutorial {
         dialog, slot, list, search, ok, cancel, filters, tagName, searchText,
         placeOf: item => {
             if (!ready.value) {return {type: "loading"}}
-            const entry = available.find(other => isItem(other, item))
+            const {plugin} = item
+            const entry = (isDefined(plugin) ? available.find(other => isPlugin(other, plugin)) : undefined)
+                ?? available.find(other => isItem(other, item))
             if (!isDefined(entry)) {return {type: refreshed.value ? "unknown" : "loading"}}
             if (visible.includes(entry)) {return {type: "visible", element: elementOf(entry)}}
             if (!isVisible(entry)) {return {type: "hidden", by: "toggle", element: toggles}}

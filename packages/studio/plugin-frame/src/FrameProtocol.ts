@@ -265,6 +265,8 @@ export namespace FrameProtocol {
     }
         // the button the editor puts in the device's header, drawn by the studio
         | { readonly type: "header", readonly label: string }
+        // the studio's step buttons for the plugin's presets in the device's header
+        | { readonly type: "preset-steps" }
         | { readonly type: "notify", readonly message: string, readonly icon: Optional<string> }
         | {
         readonly type: "notifier-info", readonly id: int, readonly headline: Optional<string>, readonly message: string,

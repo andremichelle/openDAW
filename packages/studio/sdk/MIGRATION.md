@@ -139,3 +139,23 @@ the matching `visit…` methods and `BoxIO.TypeMap` the matching keys.
    `Option<NanoFields.View>`, `PlayfieldPads.applyPadMode` and `PlayfieldPads.resetParameters` take the Nano as a
    schema box.
 2. `migrateAutomation` takes any `Field`, without a type parameter.
+
+# Migrating from 0.1.13, plugin versions
+
+A project now stores which version of an .odplug its devices were made with, and two versions of a plugin run side by
+side. A box type of such a plugin ends with the content address of its file: `acme.tremolo:DeviceBox:<build>`. Stock
+devices keep their names. Projects from before load unchanged.
+
+1. An app that installs one version of its own plugin needs no change: a project of another version opens with the
+   installed one, as before. `PluginResolver.install(load, true)` turns that off, a missing version is then an
+   unavailable device. A bundle that brings another version of a plugin its user installed from a file asks before that
+   version installs beside it. Live rooms are the exception: everybody in a room needs the same version of the app's
+   plugin, a device of another one is unavailable there.
+2. Do not compare `box.name` of an added plugin with the name in its `schema.json`. Use
+   `PluginCatalogue.byBoxType(box.name)`, or `PluginBoxNames.plainOf(box.name)` for the name as its author wrote it.
+3. `PluginTravel.usedBy`, `archivesOf`, `idOfAsset`, `installRemote`, `PluginLoader.idsOf` and
+   `PluginStorage.readLoaded` still speak of plugins by id, one version each. For a project with several versions of a
+   plugin use `PluginTravel.versionsUsedBy`, `carry`, `versionOfAsset`, `installRemoteVersions` and `PluginLoader.keysOf`.
+4. `PluginPackages.Installation` has no `next-start` case any more, a new version always installs at once.
+5. Decode the bytes `PluginResolver.resolveOffline` returns, it adds the versions to names that have none.
+6. Pass `PluginTravel.bindingsOf(archives)` to `Project.loadAnyVersion` for a project that came with its plugin files.

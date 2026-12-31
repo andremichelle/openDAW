@@ -21,8 +21,8 @@ Example uses:
 - Sustained instruments with loops
 - Release samples that play when a key is let go
 
-The device panel holds the parameters of the voices. **Edit Sample Zones** in the device header opens the window
-that maps the samples.
+The device panel holds the parameters of the voices. **Editor** in the device header opens the **Sample Zones**
+window that maps the samples.
 
 ---
 
@@ -100,7 +100,7 @@ A new Sampler starts with one connection: Velocity to Gain at 100%. Remove it to
 
 ### 2.1 Adding samples
 
-Samples come from the sample browser, from audio files dropped from the desktop, or from **Add Samples**. Where
+A soundfont from the library can be dropped too, you then choose one of its presets. Samples come from the sample browser, from audio files dropped from the desktop, or from **Add Samples**. **Record Sample...** records one. Where
 you drop them decides what happens:
 
 - **On an empty place of the map**: The sample gets the key under the pointer. Several samples take the keys
@@ -183,7 +183,8 @@ Drop samples on a row of the table to add zones to the range of that row.
 ### 2.4 Samples and waveform
 
 The **Samples** list has one row per sample with the number of zones that play it. Click a sample to select all
-its zones. Zones that were taken off the map show as a dimmed row of their own.
+its zones. Zones that were taken off the map show as a dimmed row of their own. The bin button of a row
+deletes the sample with every zone that plays it.
 
 To use a sample of the instrument for another zone, **drag** it from the Samples list onto the map, like a
 sample from the browser.
@@ -214,6 +215,7 @@ The **Sample Zones** menu at the top right holds every action. The ones below Se
 zones.
 
 - **Add Samples**, **Import SFZ / SF2**, **Export SF2**
+- **Record Sample...**: Records a new zone. **Record into Zone...** replaces the sample of the selected zone
 - **Select All**: Every zone of the shown group
 - **Map by Name**: Maps the zones from their file names again
 - **Spread Keys**: Extends each zone halfway to the neighbouring roots, so no key is left empty
@@ -232,7 +234,7 @@ the modulation list.
 
 ### 2.7 Import and export
 
-- **Import SFZ / SF2** reads one preset of a soundfont, or an SFZ file chosen together with the samples it names.
+- **Import SFZ / SF2** reads one preset of a soundfont (.sf2, .sf3 or .dls), or an SFZ file chosen together with the samples it names.
   It replaces the sample zones of the Sampler. The samples are stored as local samples under
   `Multi Samples/<file name>` in the sample browser.
 - **Export SF2** saves the Sampler as a soundfont with one preset. Samples are written as 16 bit, a stereo sample

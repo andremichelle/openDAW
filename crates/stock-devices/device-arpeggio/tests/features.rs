@@ -302,7 +302,71 @@ fn retrigger_beat_restarts_every_beat() {
     assert_eq!(on_pitches(&events), [60, 64, 67, 71].repeat(4));
 }
 
+#[test]
+fn retrigger_note_restarts_at_back_to_back_chords_with_or_without_hold() {
+    // 5-step chords over a 3-note walk: the absolute phase would start the second chord on its third note
+    for length in [1200.0, 1100.0, 960.0] {
+        for hold in [false, true] {
+            let mut state = seeded();
+            set_retrigger(&mut state, RETRIGGER_NOTE);
+            set_hold(&mut state, hold);
+            let input: Vec<EventRecord> = [(0.0, 60), (0.0, 64), (0.0, 67), (1200.0, 65), (1200.0, 69), (1200.0, 72)].iter()
+                .map(|(position, pitch)| note(*position, length, *pitch, 0.8)).collect();
+            let events = render(&mut state, &input, 0.0, 2160.0, 10.0, PLAYING);
+            let second: Vec<u32> = ons(&events).iter().filter(|event| event.position >= 1200.0).map(|event| event.pitch).collect();
+            assert_eq!(second, vec![65, 69, 72, 65], "length {length} hold {hold}");
+        }
+    }
+}
+
+#[test]
+fn retrigger_note_keeps_running_while_keys_overlap() {
+    let mut state = seeded();
+    set_retrigger(&mut state, RETRIGGER_NOTE);
+    let input = [note(0.0, 1e6, 60, 0.8), note(0.0, 1e6, 64, 0.8), note(720.0, 1e6, 67, 0.8)];
+    let events = render(&mut state, &input, 0.0, 240.0 * 6.0, 10.0, PLAYING);
+    assert_eq!(on_pitches(&events), vec![60, 64, 60, 60, 64, 67], "a key added to a held one joins the walk");
+}
+
+#[test]
+fn retrigger_note_restarts_at_the_step_after_a_press_between_steps() {
+    let mut state = seeded();
+    set_retrigger(&mut state, RETRIGGER_NOTE);
+    let input = [note(0.0, 1000.0, 60, 0.8), note(0.0, 1000.0, 64, 0.8), note(1000.0, 1e6, 65, 0.8), note(1000.0, 1e6, 69, 0.8)];
+    let events = render(&mut state, &input, 0.0, 240.0 * 7.0, 10.0, PLAYING);
+    assert_eq!(on_pitches(&events), vec![60, 64, 60, 64, 60, 65, 69]);
+}
+
 // ---------- hold ----------
+
+fn released_key(position: f64, release: f64, pitch: u32) -> [EventRecord; 2] {
+    [note(position, f64::INFINITY, pitch, 0.8),
+        EventRecord {position: release, offset: 0, kind: EVENT_NOTE_OFF, id: pitch, pitch, velocity: 0.0, cent: 0.0, duration: 0.0}]
+}
+
+#[test]
+fn a_stop_on_a_stopped_transport_ends_the_held_notes() {
+    // Stop rewinds the free-running position to 0 without a flag
+    let mut state = seeded();
+    set_hold(&mut state, true);
+    let before = render(&mut state, &released_key(0.0, 300.0, 60), 0.0, 1210.0, 10.0, 0);
+    let after = render(&mut state, &[], 0.0, 2400.0, 10.0, 0);
+    assert_eq!(ons(&before).len(), 6);
+    assert!(ons(&after).is_empty(), "nothing plays after the stop");
+    let offs: Vec<EventRecord> = after.iter().filter(|event| event.kind == EVENT_NOTE_OFF).copied().collect();
+    assert_eq!(offs.len(), 1, "the sounding note ends");
+    assert_eq!(offs[0].position, 0.0);
+}
+
+#[test]
+fn hold_starts_again_after_a_stop_on_a_stopped_transport() {
+    let mut state = seeded();
+    set_hold(&mut state, true);
+    render(&mut state, &released_key(0.0, 300.0, 60), 0.0, 1200.0, 10.0, 0);
+    let events = render(&mut state, &released_key(100.0, 200.0, 72), 0.0, 960.0, 10.0, 0);
+    // the press fell between two steps, Hold still catches it
+    assert_eq!(on_pitches(&events), vec![72, 72, 72]);
+}
 
 #[test]
 fn hold_keeps_playing_after_release() {

@@ -6,6 +6,7 @@ import {ProjectMeta} from "./ProjectMeta"
 import {Workers} from "../Workers"
 import {TrashList} from "../TrashList"
 import {ProjectPaths} from "./ProjectPaths"
+import {ProjectCopies} from "./ProjectCopies"
 
 export namespace ProjectStorage {
     export type ListEntry = {
@@ -84,8 +85,11 @@ export namespace ProjectStorage {
         return result
     }
 
-    export const deleteProject = async (uuid: UUID.Bytes) => TrashList.deleteRecorded(Workers.Opfs,
-        `${ProjectPaths.Folder}/trash.json`, UUID.toString(uuid), ProjectPaths.projectFolder(uuid))
+    export const deleteProject = async (uuid: UUID.Bytes) => {
+        await TrashList.deleteRecorded(Workers.Opfs,
+            `${ProjectPaths.Folder}/trash.json`, UUID.toString(uuid), ProjectPaths.projectFolder(uuid))
+        await ProjectCopies.removeOf(uuid)
+    }
 
     export const loadTrashedIds = async (): Promise<Array<UUID.String>> =>
         TrashList.read(Workers.Opfs, `${ProjectPaths.Folder}/trash.json`)

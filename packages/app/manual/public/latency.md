@@ -8,7 +8,7 @@ What the latency number in the footer means, why it matters, and how to bring it
 
 Latency is the time between the audio engine producing a sound and that sound actually reaching your ears. When you play a note on the on-screen piano, a MIDI keyboard, or record through a microphone with effects monitoring, everything you hear is delayed by this amount.
 
-The footer shows the **output latency** reported by your browser: the time it takes a rendered audio buffer to travel through the browser, the operating system's audio mixer, the driver, and your output device. It does not include the small, fixed render buffer of the engine itself.
+**Output** in the footer shows the **output latency** reported by your browser: the time it takes a rendered audio buffer to travel through the browser, the operating system's audio mixer, the driver, and your output device. It does not include the small, fixed render buffer of the engine itself.
 
 As a rule of thumb:
 
@@ -25,7 +25,7 @@ Latency does **not** affect the quality of your mixdown or export. It only affec
 
 Bluetooth headphones and speakers are by far the most common reason for high latency. Bluetooth audio is compressed and buffered by the codec, adding roughly **150–300 ms** depending on device and codec (SBC and AAC are the usual ones; even "low latency" codecs remain far above wired). No setting in openDAW, the browser, or the operating system can remove this. AirPods and similar earbuds are wonderful for listening, and unusable for playing live.
 
-**Use a wired connection for playing and recording.** Any of these brings you into the green range immediately:
+**Use a wired connection for playing and recording.** Any of these brings the number down immediately:
 
 - Wired headphones on the built-in jack, or on a simple USB-C/Lightning adapter
 - A USB audio interface (see below) with wired headphones or monitors

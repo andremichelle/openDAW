@@ -150,9 +150,10 @@ pub struct ArpState {
     latch_count: u32,
     pending_count: u32,
     latch_released: bool,
-    latch_fresh: bool,
+    fresh_press: bool,
     pool_empty: bool,
     transporting: bool,
+    last_to: f64,
     phase_start: i64,
     playing_slot: i32,
     next_id: u32,
@@ -364,7 +365,6 @@ fn latch(state: &mut ArpState, note: PoolNote, alone: bool) {
         state.latch[0] = note;
         state.latch_count = 1;
         state.latch_released = false;
-        state.latch_fresh = true;
     } else if (state.latch_count as usize) < MAX_SOURCE
         && !state.latch[..state.latch_count as usize].iter().any(|entry| entry.pitch == note.pitch) {
         state.latch[state.latch_count as usize] = note;
@@ -390,6 +390,9 @@ fn ingest(state: &mut ArpState, input: &[EventRecord], until: f64) -> usize {
                     velocity: record.velocity, cent: record.cent
                 };
                 state.source_count += 1;
+                if alone {
+                    state.fresh_press = true;
+                }
                 if state.hold {
                     latch(state, PoolNote {start: position, pitch: record.pitch, velocity: record.velocity, cent: record.cent}, alone);
                 }
@@ -510,7 +513,7 @@ fn collect_pool(state: &mut ArpState, position: f64, pool: &mut [PoolNote; MAX_S
                 state.latch[..count].copy_from_slice(&pool[..count]);
                 state.latch_count = count as u32;
                 state.latch_released = false;
-                state.latch_fresh = true;
+                state.fresh_press = true;
             } else {
                 for index in 0..count {
                     let note = pool[index];
@@ -642,11 +645,11 @@ fn step(state: &mut ArpState, index: i64, position: f64, to: f64, events: &mut [
         state.pool_empty = true;
         return;
     }
-    if state.pool_empty || state.latch_fresh {
+    if state.pool_empty || state.fresh_press {
         state.phase_start = index;
     }
     state.pool_empty = false;
-    state.latch_fresh = false;
+    state.fresh_press = false;
     let effective = effective_index(state, index, position, bar_at);
     let length = state.length.clamp(1, STEP_COUNT) as i64;
     let slot = effective.rem_euclid(length) as usize;
@@ -708,7 +711,10 @@ pub fn process_in(state: &mut ArpState, from: f64, to: f64, flags: u32, input: &
     let events = &mut buffer[..out.len().min(EMIT_MAX)];
     let mut count = 0;
     let transporting = flags & abi::BlockFlags::TRANSPORTING != 0;
-    let transport_changed = transporting != state.transporting;
+    // while stopped the engine counts on from block to block, only a Stop or a locate moves its position
+    let relocated = state.hold && !transporting && (from - state.last_to).abs() > 1.0;
+    let transport_changed = transporting != state.transporting || relocated;
+    state.last_to = to;
     if transport_changed {
         state.transporting = transporting;
         state.latch_count = 0;

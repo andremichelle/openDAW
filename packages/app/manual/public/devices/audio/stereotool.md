@@ -24,9 +24,7 @@ Example uses:
 
 ## 1. Volume
 
-Output gain control. Range: -72 dB to +12 dB.
-
-Snaps to common values (0 dB, -6 dB, -12 dB, etc.) for precise gain staging.
+Output gain control. Range: -∞ to +12 dB.
 
 ---
 

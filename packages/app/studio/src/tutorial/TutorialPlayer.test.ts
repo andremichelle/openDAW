@@ -222,7 +222,8 @@ describe("TutorialPlayer", () => {
         await start(tutorialOf(addSynth))
         runFrame()
         const buttons = [...card()?.querySelectorAll("button") ?? []]
-        expect(buttons).toHaveLength(3)
+        // Next and Quit
+        expect(buttons).toHaveLength(2)
         buttons.forEach(button => {
             expect(button.tabIndex).toBe(-1)
             expect(button.dispatchEvent(new MouseEvent("mousedown", {bubbles: true, cancelable: true}))).toBe(false)

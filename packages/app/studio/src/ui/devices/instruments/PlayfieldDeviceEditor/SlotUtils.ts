@@ -1,15 +1,18 @@
-import {int} from "@opendaw/lib-std"
+import {int, unitValue} from "@opendaw/lib-std"
 import {PeaksPainter} from "@opendaw/lib-fusion"
-import {CanvasPainter} from "@opendaw/studio-core"
+import {CanvasPainter, TimelineRange} from "@opendaw/studio-core"
 
 import {NanoFields, PlayfieldSampleBoxAdapter} from "@opendaw/studio-adapters"
 
 export namespace SlotUtils {
+    const FullView = {min: 0.0, max: 1.0} as const
+
     export const color = (semitone: int) => `hsl(${semitone / 13 * 360}, 100%, 70%)`
 
     export const waveform = ({context, width, height}: CanvasPainter,
                              sample: NanoFields.View | PlayfieldSampleBoxAdapter,
-                             semitone: int, forceBounds: boolean = false): void => sample.file().match({
+                             semitone: int, forceBounds: boolean = false,
+                             view: Pick<TimelineRange, "min" | "max"> = FullView): void => sample.file().match({
         none: () => context.clearRect(0, 0, width, height),
         some: file => {
             context.clearRect(0, 0, width, height)
@@ -17,53 +20,35 @@ export namespace SlotUtils {
                 const {numFrames, numChannels} = peaks
                 const {sampleStart, sampleEnd} = sample.namedParameter
                 const wd = (width - 1) * devicePixelRatio
-                const s0 = Math.min(sampleStart.getValue(), sampleEnd.getValue())
-                const s1 = Math.max(sampleStart.getValue(), sampleEnd.getValue())
-                const u0 = s0 * numFrames
-                const u1 = s1 * numFrames
-                const x0 = s0 * wd
-                const x1 = s1 * wd
-                context.fillStyle = color(semitone)
+                const start = Math.min(sampleStart.getValue(), sampleEnd.getValue())
+                const end = Math.max(sampleStart.getValue(), sampleEnd.getValue())
+                const toX = (position: unitValue): number => (position - view.min) / (view.max - view.min) * wd
                 const rowHeight = height * devicePixelRatio / numChannels
-                for (let channelIndex = 0; channelIndex < numChannels; channelIndex++) {
-                    layout.u0 = u0
-                    layout.u1 = u1
-                    layout.x0 = x0
-                    layout.x1 = x1
-                    layout.y0 = rowHeight * channelIndex
-                    layout.y1 = rowHeight * (channelIndex + 1)
-                    PeaksPainter.renderPixelStrips(context, peaks, channelIndex, layout)
-                }
-                if (x0 > 0.0 || forceBounds) {
-                    context.fillRect(Math.round(x0), 0, 1, height * devicePixelRatio)
-                }
-                if (x1 < wd || forceBounds) {
-                    context.fillRect(Math.round(x1), 0, 1, height * devicePixelRatio)
-                }
-                if (u0 > 0.0) {
-                    context.globalAlpha = 0.25
+                const renderRange = (from: unitValue, to: unitValue): void => {
+                    const visibleFrom = Math.max(from, view.min)
+                    const visibleTo = Math.min(to, view.max)
+                    if (visibleTo <= visibleFrom) {return}
                     for (let channelIndex = 0; channelIndex < numChannels; channelIndex++) {
-                        layout.u0 = 0.0
-                        layout.u1 = u0
-                        layout.x0 = 0.0
-                        layout.x1 = x0
+                        layout.u0 = visibleFrom * numFrames
+                        layout.u1 = visibleTo * numFrames
+                        layout.x0 = toX(visibleFrom)
+                        layout.x1 = toX(visibleTo)
                         layout.y0 = rowHeight * channelIndex
                         layout.y1 = rowHeight * (channelIndex + 1)
                         PeaksPainter.renderPixelStrips(context, peaks, channelIndex, layout)
                     }
                 }
-                if (u1 < numFrames) {
-                    context.globalAlpha = 0.25
-                    for (let channelIndex = 0; channelIndex < numChannels; channelIndex++) {
-                        layout.u0 = u1
-                        layout.u1 = numFrames
-                        layout.x0 = x1
-                        layout.x1 = wd
-                        layout.y0 = rowHeight * channelIndex
-                        layout.y1 = rowHeight * (channelIndex + 1)
-                        PeaksPainter.renderPixelStrips(context, peaks, channelIndex, layout)
-                    }
+                context.fillStyle = color(semitone)
+                renderRange(start, end)
+                if (start > 0.0 || forceBounds) {
+                    context.fillRect(Math.round(toX(start)), 0, 1, height * devicePixelRatio)
                 }
+                if (end < 1.0 || forceBounds) {
+                    context.fillRect(Math.round(toX(end)), 0, 1, height * devicePixelRatio)
+                }
+                context.globalAlpha = 0.25
+                renderRange(0.0, start)
+                renderRange(end, 1.0)
                 context.globalAlpha = 1.0
             })
         }

@@ -37,8 +37,8 @@ another openDAW address.
 
 ## Run a backup
 
-Every time you click **Custom Server**, the dialog opens with your server address and token filled in. Click
-**Connect** to start the backup. openDAW uploads new and changed files and downloads what is missing in this
+Click **Custom Server** and confirm with **Sync**. The dialog opens with your server address and token filled in, click
+**Connect** to start the backup. For an hour after connecting it does not ask again. openDAW uploads new and changed files and downloads what is missing in this
 browser, so the same server keeps several browsers and computers in sync.
 
 ---

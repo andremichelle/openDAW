@@ -32,9 +32,10 @@ you'll find:
 
 - **All devices** — listen to every connected controller at once.
 - **One entry per connected controller** — listen to just that device.
-- **The on-screen keyboard** — a software input for when you have no hardware (see section 5).
+- **Software Keyboard** — an on-screen keyboard for when you have no hardware (see section 5).
 
-Pick a device and openDAW **arms** the track for you. While a MIDI track is armed it monitors its input live, so
+Pick a device and openDAW **arms** the track for you. To arm a track whenever you select it, turn on **Arm the selected
+note track** in **Preferences > Editing**. While a MIDI track is armed it monitors its input live, so
 pressing keys on your controller now sounds the instrument — no transport or recording needed.
 
 The currently selected device (and channel) is shown with a check mark, so you can see at a glance what a track is
@@ -53,7 +54,7 @@ its own part.
 
 ## 5. No hardware? Use the on-screen keyboard
 
-If you have no controller, pick the **on-screen keyboard** entry in the device list. openDAW opens a software keyboard
+If you have no controller, pick **Software Keyboard** in the device list. openDAW opens a software keyboard
 you can play with the mouse or your computer keys, routed to the armed track exactly like a hardware device. This is
 handy for sketching an idea or trying a sound before reaching for a controller.
 

@@ -28,7 +28,7 @@ export class TourCard {
         this.#nextLabel = <span>Next</span>
         this.#nextButton = <button className="next" onclick={onNext}>{this.#nextLabel}<kbd>→</kbd></button>
         this.#guide = new GuideCard({
-            closeTitle: "Close tour (Esc)", onClose, body: [this.#text], footer: [this.#counter, this.#nextButton]
+            close: {title: "Close tour (Esc)", onClose}, body: [this.#text], footer: [this.#counter, this.#nextButton]
         })
     }
 

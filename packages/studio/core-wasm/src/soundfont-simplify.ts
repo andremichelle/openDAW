@@ -12,6 +12,8 @@ import type {SoundfontBank} from "@opendaw/studio-adapters"
 // SF2 generator IDs (spec-fixed), the only ones the TS `SoundfontVoice` honors. Inlined to avoid a brittle
 // cross-package deep import; they are a frozen contract.
 const GeneratorType = {
+    LoopStartOffset: 2,
+    LoopEndOffset: 3,
     Pan: 17,
     AttackVolEnv: 34,
     DecayVolEnv: 36,
@@ -19,6 +21,8 @@ const GeneratorType = {
     ReleaseVolEnv: 38,
     KeyRange: 43,
     VelRange: 44,
+    LoopStartCoarse: 45,
+    LoopEndCoarse: 50,
     CoarseTune: 51,
     FineTune: 52,
     SampleId: 53,
@@ -57,6 +61,7 @@ const HEADER_BYTES = 32
 const SAMPLE_STRIDE = 24
 const REGION_STRIDE = 40
 const PRESET_STRIDE = 8
+const COARSE_FRAMES = 32768
 
 const layoutOf = ({samples, presets}: SimpleSoundfont) => {
     const regionCount = presets.reduce((sum, regions) => sum + regions.length, 0)
@@ -64,7 +69,8 @@ const layoutOf = ({samples, presets}: SimpleSoundfont) => {
     const regionsOff = samplesOff + samples.length * SAMPLE_STRIDE
     const presetsOff = regionsOff + regionCount * REGION_STRIDE
     const pcmOff = presetsOff + presets.length * PRESET_STRIDE
-    const pcmFrames = samples.reduce((sum, sample) => sum + sample.pcm.length, 0)
+    // samples that differ only in their loop share one plane
+    const pcmFrames = Array.from(new Set(samples.map(({pcm}) => pcm))).reduce((sum, pcm) => sum + pcm.length, 0)
     return {regionCount, samplesOff, regionsOff, presetsOff, pcmOff, byteLength: pcmOff + pcmFrames * 4}
 }
 
@@ -101,13 +107,17 @@ export const writeSoundfont = (soundfont: SimpleSoundfont, buffer: ArrayBufferLi
     view.setUint32(28, presetsOff, true)
     // Sample table + PCM (concatenated planes).
     let pcmCursor = pcmOff
+    const planes = new Map<Float32Array | Int16Array, number>()
     samples.forEach((sample, index) => {
         const base = samplesOff + index * SAMPLE_STRIDE
-        view.setUint32(base, pcmCursor, true)
+        const known = planes.get(sample.pcm)
+        view.setUint32(base, known ?? pcmCursor, true)
         view.setUint32(base + 4, sample.pcm.length, true)
         view.setFloat32(base + 8, sample.sampleRate, true)
         view.setUint32(base + 12, sample.loopStart, true)
         view.setUint32(base + 16, sample.loopEnd, true)
+        if (known !== undefined) {return}
+        planes.set(sample.pcm, pcmCursor)
         writePcm(buffer, byteOffset + pcmCursor, view, pcmCursor, sample.pcm)
         pcmCursor += sample.pcm.length * 4
     })
@@ -157,14 +167,19 @@ const rangeOf = (zone: Zone, type: number): {lo: number, hi: number} => zone.gen
 
 export const describeSoundfont = (soundfont: SoundfontBank.Bank): SimpleSoundfont => {
     const samples: SimpleSample[] = []
-    const sampleIndexByRef = new Map<object, number>()
-    const internSample = (sample: {data: Int16Array, header: {sampleRate: number, startLoop: number, endLoop: number}}): number => {
-        const existing = sampleIndexByRef.get(sample)
+    const indicesByRef = new Map<object, Array<number>>()
+    const internSample = ({data, header: {sampleRate}}: SoundfontBank.Sample, loopStart: number, loopEnd: number): number => {
+        const indices = indicesByRef.get(data) ?? []
+        const existing = indices.find(index => samples[index].loopStart === loopStart && samples[index].loopEnd === loopEnd)
         if (existing !== undefined) {return existing}
         const index = samples.length
-        samples.push({pcm: sample.data, sampleRate: sample.header.sampleRate, loopStart: sample.header.startLoop, loopEnd: sample.header.endLoop})
-        sampleIndexByRef.set(sample, index)
+        samples.push({pcm: data, sampleRate, loopStart, loopEnd})
+        indicesByRef.set(data, [...indices, index])
         return index
+    }
+    const loopPoint = (zone: Zone, point: number, frames: number, fine: number, coarse: number): number => {
+        const offset = (numeric(zone, fine) ?? 0) + (numeric(zone, coarse) ?? 0) * COARSE_FRAMES
+        return offset === 0 ? point : Math.max(0, Math.min(frames, point + offset))
     }
     const presets: SimpleRegion[][] = soundfont.presets.map(preset => {
         const regions: SimpleRegion[] = []
@@ -180,7 +195,10 @@ export const describeSoundfont = (soundfont: SoundfontBank.Bank): SimpleSoundfon
                 if (keyLo > keyHi || velLo > velHi) {continue} // empty intersection: unreachable, drop it
                 const sample = instZone.sample ?? soundfont.samples[numeric(instZone, GeneratorType.SampleId) ?? 0]
                 if (sample === undefined) {continue}
-                const sampleIndex = internSample(sample)
+                const {data: {length}, header: {startLoop, endLoop}} = sample
+                const loopStart = loopPoint(instZone, startLoop, length, GeneratorType.LoopStartOffset, GeneratorType.LoopStartCoarse)
+                const loopEnd = loopPoint(instZone, endLoop, length, GeneratorType.LoopEndOffset, GeneratorType.LoopEndCoarse)
+                const sampleIndex = internSample(sample, loopStart, loopEnd)
                 const rootKey = numeric(instZone, GeneratorType.OverridingRootKey) ?? sample.header.originalPitch ?? 60
                 const tune = summed(presetZone, instZone, GeneratorType.CoarseTune) * 100
                     + summed(presetZone, instZone, GeneratorType.FineTune) + (sample.header.pitchCorrection ?? 0)
@@ -188,7 +206,7 @@ export const describeSoundfont = (soundfont: SoundfontBank.Bank): SimpleSoundfon
                 const sustain = combined(presetZone, instZone, GeneratorType.SustainVolEnv)
                 regions.push({
                     keyLo, keyHi, velLo, velHi, sampleIndex, rootKey, tune,
-                    loopMode: sampleModes === 1 || sampleModes === 3 ? 1 : 0,
+                    loopMode: (sampleModes === 1 || sampleModes === 3) && loopEnd > loopStart ? 1 : 0,
                     pan: (combined(presetZone, instZone, GeneratorType.Pan) ?? 0) / 1000.0,
                     attack: timecentsToSeconds(combined(presetZone, instZone, GeneratorType.AttackVolEnv)),
                     decay: timecentsToSeconds(combined(presetZone, instZone, GeneratorType.DecayVolEnv)),

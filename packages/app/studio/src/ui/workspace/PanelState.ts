@@ -1,5 +1,6 @@
 import {PanelType} from "@/ui/workspace/PanelType.ts"
 import {Workspace} from "@/ui/workspace/Workspace.ts"
+import {PanelMemory} from "@/ui/workspace/PanelMemory.ts"
 import {IconSymbol} from "@opendaw/studio-enums"
 
 export class PanelState {
@@ -23,7 +24,7 @@ export class PanelState {
         this.#constrains = config.constrains
         this.#minimizable = config.notMinimizable !== true
         this.#popoutable = config.notPopoutable !== true
-        this.#minimized = config.minimized ?? false
+        this.#minimized = PanelMemory.isMinimized(config.panelType).unwrapOrElse(config.minimized ?? false)
     }
 
     get panelType(): PanelType {return this.#panelType}
@@ -31,7 +32,10 @@ export class PanelState {
     get icon(): IconSymbol {return this.#icon}
     get constrains(): Workspace.LayoutConstrains {return this.#constrains}
     get isMinimized(): boolean {return this.#minimized && this.#minimizable}
-    set isMinimized(value: boolean) {this.#minimized = value && this.#minimizable}
+    set isMinimized(value: boolean) {
+        this.#minimized = value && this.#minimizable
+        if (this.#minimizable) {PanelMemory.setMinimized(this.#panelType, this.#minimized)}
+    }
     get minimizable(): boolean {return this.#minimizable}
     get popoutable(): boolean {return this.#popoutable}
 }

@@ -5,6 +5,7 @@ import {BoxIO, BoxVisitor, ModulationBox} from "@opendaw/studio-boxes"
 import {PluginScriptModules} from "./PluginScriptContext"
 import {migrateAutomation} from "../migration/MigrateAutomation"
 import {PluginBoxes} from "./PluginBoxes"
+import {PluginBoxNames} from "./PluginBoxNames"
 import {PluginSandboxMigrations} from "./PluginSandboxMigrations"
 
 // the fields of its boxes by name, deprecated ones included, which it reads and clears with writeDeprecated
@@ -80,7 +81,8 @@ export namespace PluginMigrations {
         pending.forEach(snapshot => Option.wrap(sandboxed.get(snapshot.name)).ifSome(runner =>
             byRunner.set(runner, [...(byRunner.get(runner) ?? []), snapshot])))
         await Promise.all(Array.from(byRunner.entries()).map(async ([runner, snapshots]) => {
-            const asked = await Promises.tryCatch(runner(snapshots))
+            const asked = await Promises.tryCatch(runner(snapshots
+                .map(snapshot => ({...snapshot, name: PluginBoxNames.plainOf(snapshot.name)}))))
             snapshots.forEach((snapshot, index) => answersOf(snapshot.name).set(PluginSandboxMigrations.keyOf(snapshot),
                 asked.status === "rejected" ? String(asked.error) : asked.value[index] ?? "no answer"))
         }))
@@ -116,14 +118,23 @@ export namespace PluginMigrations {
             })
     })
 
+    const migrationsOf = (graph: BoxGraph<BoxIO.TypeMap>, boxes: ReadonlyArray<Box>)
+        : ReadonlyArray<[SchemaBox, Procedure<PluginMigrationContext>]> => boxes
+        .filter((box): box is SchemaBox => box instanceof SchemaBox)
+        .flatMap((box): Array<[SchemaBox, Procedure<PluginMigrationContext>]> => {
+            const module = modules.get(box.name)
+            if (isDefined(module)) {return [[box, context => module.default(context, box)]]}
+            return sandboxed.has(box.name) ? [[box, () => migrateSandboxed(graph, box)]] : []
+        })
+
+    // inside the caller's transaction, a box that fails throws and the caller rolls back
+    export const migrateOnly = (graph: BoxGraph<BoxIO.TypeMap>, boxes: ReadonlyArray<Box>): void => {
+        const context = contextOf(graph)
+        migrationsOf(graph, boxes).forEach(([_box, run]) => run(context))
+    }
+
     export const migrate = (graph: BoxGraph<BoxIO.TypeMap>): void => {
-        const migrations = graph.boxes()
-            .filter((box): box is SchemaBox => box instanceof SchemaBox)
-            .flatMap((box): Array<[SchemaBox, Procedure<PluginMigrationContext>]> => {
-                const module = modules.get(box.name)
-                if (isDefined(module)) {return [[box, context => module.default(context, box)]]}
-                return sandboxed.has(box.name) ? [[box, () => migrateSandboxed(graph, box)]] : []
-            })
+        const migrations = migrationsOf(graph, graph.boxes())
         if (migrations.length === 0) {return}
         const context = contextOf(graph)
         const failed: Set<string> = new Set()

@@ -62,7 +62,7 @@ Shortcuts: ⌥⇧M (Alt+Shift+M) mutes or unmutes, ⌥⇧V (Alt+Shift+V) turns t
 
 ## Follow Playback
 
-Click a name in the room status bar and choose **Follow Playback** to listen along with that person. When they play, stop or jump, your playback does the same. If they are already playing, you start right at their current position. The person you follow shows a broadcast icon, followers show a headphone icon.
+Click a name in the room status bar and choose **Follow …'s Playback** to listen along with that person. When they play, stop or jump, your playback does the same. If they are already playing, you start right at their current position. The person you follow shows a broadcast icon, followers show a headphone icon.
 
 - While following, your own play, stop and record controls are disabled.
 - Following someone who follows another person makes you follow the person at the end of that chain.

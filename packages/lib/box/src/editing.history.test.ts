@@ -106,6 +106,59 @@ describe("editing history", () => {
         expect(editing.history.map(step => step.length)).toEqual([1, 2])
     })
 
+    it("a reverted draft leaves what was pending before it", (scene: Scene) => {
+        const {editing} = scene
+        const device = create(scene, false)
+        const draft = editing.draft()
+        draft.modify(() => device.flag.setValue(true), false)
+        draft.revertPending()
+        expect(device.isAttached()).toBe(true)
+        expect(device.flag.getValue()).toBe(false)
+        editing.mark()
+        expect(editing.history.length).toBe(1)
+        editing.undo()
+        expect(device.isAttached()).toBe(false)
+    })
+
+    it("a reverted draft leaves what others edited meanwhile", (scene: Scene) => {
+        const {graph, editing} = scene
+        const device = create(scene)
+        const draft = editing.draft()
+        draft.modify(() => device.flag.setValue(true), false)
+        const recorded = create(scene, false)
+        draft.modify(() => {FlagBox.create(graph, UUID.generate())}, false)
+        expect(graph.boxes().length).toBe(3)
+        draft.revertPending()
+        expect(device.flag.getValue()).toBe(false)
+        expect(recorded.isAttached()).toBe(true)
+        expect(graph.boxes().length).toBe(2)
+        draft.revertPending()
+        expect(graph.boxes().length).toBe(2)
+    })
+
+    it("a draft reverts nothing that is marked, by itself or by others", (scene: Scene) => {
+        const {editing} = scene
+        const device = create(scene)
+        const draft = editing.draft()
+        draft.modify(() => device.flag.setValue(true), false)
+        editing.mark()
+        draft.revertPending()
+        expect(device.flag.getValue()).toBe(true)
+        draft.modify(() => device.flag.setValue(false))
+        draft.revertPending()
+        expect(device.flag.getValue()).toBe(false)
+        expect(editing.history.length).toBe(3)
+    })
+
+    it("a reverted draft leaves no undo step", (scene: Scene) => {
+        const {editing} = scene
+        const device = create(scene)
+        const draft = editing.draft()
+        draft.modify(() => device.flag.setValue(true), false)
+        draft.revertPending()
+        expect(editing.history.length).toBe(1)
+    })
+
     it("cannot be changed from outside", (scene: Scene) => {
         const {editing} = scene
         create(scene)

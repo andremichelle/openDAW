@@ -62,6 +62,7 @@ import {
     isVertexOfBox,
     ModulatorBoxAdapter,
     ParameterFieldAdapters,
+    PluginBindings,
     ProcessorOptions,
     ProjectMandatoryBoxes,
     ProjectSkeleton,
@@ -138,8 +139,10 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
         return this.fromSkeleton(env, ProjectSkeleton.decode(arrayBuffer))
     }
 
-    static async loadAnyVersion(env: ProjectEnv, arrayBuffer: ArrayBuffer): Promise<Project> {
+    // `builds` names the plugin versions of a project from before its boxes did, else the ones recorded on this device
+    static async loadAnyVersion(env: ProjectEnv, source: ArrayBuffer, builds: PluginBindings.Bindings = PluginBindings.all()): Promise<Project> {
         console.debug("loadAnyVersion")
+        const arrayBuffer = ProjectSkeleton.versioned(source, builds)
         await PluginResolver.resolve(ProjectSkeleton.graphChunk(arrayBuffer))
         await PluginLoader.ensureForGraph(ProjectSkeleton.graphChunk(arrayBuffer))
         const skeleton = ProjectSkeleton.decode(arrayBuffer)
@@ -272,7 +275,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
         this.#terminator.own(this.boxGraph.subscribeToAllUpdates({
             onUpdate: update => {
                 if (update.type !== "new") {return}
-                PluginLoader.idsOf([update.name]).filter(id => !PluginLoader.isLoaded(id)).forEach(id =>
+                PluginLoader.keysOf([update.name]).filter(id => !PluginLoader.isLoaded(id)).forEach(id =>
                     PluginLoader.load(id).catch((reason: unknown) => console.warn(`The plugin '${id}' did not load`, reason)))
             }
         }))
@@ -435,7 +438,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
         const regionDuration = notes.reduce(
             (max, note) => Math.max(max, (note.position - firstPosition) + note.duration), 0)
         const targetUuid = target.audioUnitBox.address.uuid
-        const focusedMatch = focusedTrack
+        const focusedMatch = focusedTrack.mapOr(track => track.type === TrackType.Notes, false) && focusedTrack
             .flatMap(track => track.optAudioUnit)
             .mapOr(unit => UUID.equals(unit.address.uuid, targetUuid), false)
         if (focusedMatch) {

@@ -4,6 +4,8 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceFactory} from "../factories/DeviceFactory"
 import {PluginManifest} from "./PluginManifest"
 import {PluginManifests} from "./PluginManifests"
+import {PluginBindings} from "./PluginBindings"
+import {PluginBoxNames} from "./PluginBoxNames"
 
 // The stock plugins of the served catalogue.json (PluginPackages.serve), empty until it is installed
 export namespace PluginCatalogue {
@@ -35,20 +37,30 @@ export namespace PluginCatalogue {
     }
 
     const addedManifests: Array<PluginManifest> = []
+    const buildManifests: Map<string, PluginManifest> = new Map()
     const addedSources: Map<string, unknown> = new Map()
 
-    // the plugins installed from an .odplug that are no stock plugin, their schemas are registered
+    // the newest version of every plugin installed from an .odplug that is no stock plugin, their schemas are registered
     export const added: ReadonlyArray<PluginManifest> = addedManifests
 
     // `source` is the manifest as written (pointer types by name), the one `PluginManifests.parse` read
-    export const add = (manifest: PluginManifest, source: unknown): void => {
-        addedSources.set(manifest.id, source)
+    // a build a project uses beside a newer one is added with `newest` false
+    export const add = (manifest: PluginManifest, source: unknown, newest: boolean = true): void => {
+        const key = PluginManifests.keyOf(manifest)
+        addedSources.set(key, source)
+        buildManifests.set(key, manifest)
+        if (!newest) {return}
         const index = addedManifests.findIndex(({id}) => id === manifest.id)
         if (index === -1) {addedManifests.push(manifest)} else {addedManifests[index] = manifest}
     }
 
     // the added plugins as JSON, for a scope of its own (a worker) to install with `installAdded`
-    export const addedJson = (): string => JSON.stringify(addedManifests.map(({id}) => addedSources.get(id)))
+    // the newest versions come last, `installAdded` ends with the same ones as the newest
+    export const addedJson = (): string => {
+        const newest = addedManifests.map(PluginManifests.keyOf)
+        const older = Array.from(buildManifests.keys()).filter(key => !newest.includes(key))
+        return JSON.stringify([...older, ...newest].map(key => addedSources.get(key)))
+    }
 
     export const installAdded = (json: string): void => {
         const list: unknown = JSON.parse(json)
@@ -63,10 +75,15 @@ export namespace PluginCatalogue {
     export const byKey = (key: string): Option<PluginManifest> =>
         Option.wrap(manifests.find(manifest => manifest.key === key))
 
-    // a stock plugin first, then an added one
+    // a stock plugin first, then the build the name says or is bound to, then the newest one for a name without a build
     export const byBoxType = (boxType: string): Option<PluginManifest> =>
         Option.wrap(manifests.find(manifest => manifest.boxType === boxType)
-            ?? addedManifests.find(manifest => manifest.boxType === boxType))
+            ?? Array.from(buildManifests.values()).find(manifest => manifest.boxType === PluginBindings.versioned(boxType))
+            ?? addedManifests.find(manifest => PluginBoxNames.plainOf(manifest.boxType) === boxType))
+
+    // any installed version of an added plugin, the newest one first: a removed plugin has the ones its projects use
+    export const byId = (id: string): Option<PluginManifest> => Option.wrap(addedManifests.find(manifest => manifest.id === id)
+        ?? Array.from(buildManifests.values()).find(manifest => manifest.id === id))
 
     const manifestOf = (key: string): PluginManifest => byKey(key).unwrap(isInstalled()
         ? `no stock plugin '${key}'` : `no plugin catalogue is served, '${key}' is unknown`)

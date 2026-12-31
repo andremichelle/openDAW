@@ -26,14 +26,15 @@ Example uses:
 
 ## 1. Editor
 
-Click the **Editor** button on the device panel to open the full-screen code editor. The editor uses Monaco (the engine behind VS Code) with JavaScript syntax highlighting.
+Click the code button (**Toggle Code Editor**) on the device panel to open the full-screen code editor. The editor uses Monaco (the engine behind VS Code) with JavaScript syntax highlighting.
 
 The toolbar at the top provides:
 
-- **Compile** — Compile and load the code into the engine
+- **Run** — Compile the code and load it into the engine (⌥ + Enter)
 - **Community Scripts** — Browse and load processors shared by the community
-- **From Clipboard** — Paste code from the clipboard into the editor and compile it in one step
-- **Start AI-Prompt** — Copy a device-specific AI starter prompt to the clipboard, ready to paste into an AI assistant (e.g. ChatGPT, Claude) for help writing processors
+- **Run Clipboard** — Replace the code in the editor with the clipboard and run it, after asking you
+- **Share on Community** — Send the script to the openDAW Community as a draft, shown while the studio is connected to it
+- **Get Prompt** — Copy a device-specific AI starter prompt to the clipboard, ready to paste into an AI assistant (e.g. ChatGPT, Claude) for help writing processors
 - **Close Editor** — Return to the previous view
 
 The status bar at the bottom shows the current state:
@@ -52,7 +53,7 @@ Set the device name using a `// @label` comment:
 // @label My MIDI Effect
 ```
 
-When the script compiles, the device panel header will display this name. Omitting `@label` keeps the current name, unless that name came from the previous `@label`: then the device goes back to its default name. An empty `@label` (without a name) causes a compile error.
+When the script compiles, the device panel header will display this name. Omitting `@label` keeps the current name, unless that name came from the previous `@label`: then the device goes back to its default name. A `@label` without a name is ignored.
 
 ---
 
@@ -67,7 +68,7 @@ Declare parameters using `// @param` comments at the top of your code:
 // @param bypass false
 ```
 
-Each `@param` directive creates an automatable knob on the device panel. The full syntax is:
+Each `@param` directive creates an automatable control on the device panel, a checkbox for `bool` and a knob for the others. The full syntax is:
 
 ```
 // @param <name> [default] [min max type [unit]]
@@ -112,7 +113,7 @@ The knob displays the mapped value with the unit. `paramChanged` receives the ma
 | `int` | Integer snapping between min and max | `number` (integer) |
 | `bool` | On/Off toggle | `number` (0 or 1) |
 
-Parameters are reconciled on each compile: new parameters are added, removed parameters are deleted, and existing parameters keep their current value. Multiple spaces between tokens are allowed for alignment.
+Parameters are reconciled on each compile: new parameters are added, removed parameters are deleted, and unchanged parameters keep their current value. A parameter whose mapping, range, unit or default changed starts at its new default. Multiple spaces between tokens are allowed for alignment.
 
 ### Groups
 
@@ -170,7 +171,7 @@ Which one you want follows from what the processor does:
 | Replace (sequencer, arpeggiator) | `// @no-pass` |
 | Add (harmonizer, echo tail, ghost notes) | no directive, the original is kept for you |
 
-Most bundled examples declare `// @no-pass`, since they replace the incoming notes. The two that do not are worth reading: _303 Sequencer_ layers its pattern on top of whatever arrives, and _Echo / Note Delay_ yields only the repeats and lets the dry note pass.
+Most community scripts declare `// @no-pass`, since they replace the incoming notes. Two that do not are worth reading: _303 Sequencer_ layers its pattern on top of whatever arrives, and _Echo / Note Delay_ yields only the repeats and lets the dry note pass.
 
 Passed-through notes keep their identity: position, duration, pitch, velocity, cent and their note-off arrive downstream exactly as they came in.
 
@@ -193,10 +194,10 @@ The engine validates every note your code yields:
 - **Velocity range** — Must be 0.0–1.0. Out-of-range values silence the processor.
 - **Duration** — Must be positive. Zero or negative durations silence the processor.
 - **Position** — Must not be in the past (before block start). Past positions silence the processor.
-- **NaN detection** — If any note property is NaN, the processor is silenced.
+- **NaN detection** — If the pitch, velocity, duration or position of a note is NaN, the processor is silenced.
 - **Note flood** — Maximum 128 notes per block. Exceeding this silences the processor.
 - **Scheduler overflow** — Maximum 128 future-scheduled notes. Exceeding this silences the processor.
-- **Runtime errors** — If `process()` throws, the processor is silenced.
+- **Runtime errors** — If `process()` or another method of the processor throws, the processor is silenced.
 
 When silenced, all notes the processor generated are released. The incoming notes keep flowing through the device until the next successful compile, so a broken script never mutes the track. A processor that declared `// @no-pass` stays silent instead, since suppressing the input is what its author asked for.
 
@@ -204,7 +205,7 @@ When silenced, all notes the processor generated are released. The incoming note
 
 ## 7. API Reference
 
-Your code must define a `class Processor` with a generator method `process`. Optionally implement `paramChanged` to receive parameter updates and `reset` to clear state on transport jumps.
+Your code must define a `class Processor` with a generator method `process`. Optionally implement `paramChanged` to receive parameter updates and `reset` to clear state when the transport jumps or stops.
 
 ### Processor class
 
@@ -290,7 +291,9 @@ Your generator yields note-on objects only: `{ position, duration, pitch, veloci
 
 ### Future scheduling
 
-Notes with `position >= block.to` are not emitted immediately. They are held in an internal scheduler and emitted automatically when the transport reaches their position in a later block. This enables effects like echo/delay and humanizers that shift notes across block boundaries.
+Notes with `position >= block.to` are not emitted immediately. They are held in an internal scheduler and emitted automatically when the transport reaches their position in a later block. This enables effects like echo/delay and humanizers that shift notes across block boundaries. When the transport stops or jumps, also at the end of a loop, scheduled notes are discarded and sounding ones end.
+
+A note you yield inside the current block belongs to the last note-on you read from `events`. When that input note is released, the yielded note ends too, even if its `duration` is longer. Scheduled notes always last for their full `duration`.
 
 ### State across blocks
 
@@ -365,19 +368,19 @@ should only toggle.
 The parameter stays automatable, modulatable and MIDI learnable. `host.params.cutoff.sources` tells the view
 whether it is automated or modulated, `value` already includes both.
 
-Community scripts with views: Step Arp (a 16-step velocity and gate pattern with a playing-step highlight).
+A community script with a view: Pulsate.
 
 ---
 
 ## 9. Community Scripts
 
-Select **Community Scripts** in the code editor toolbar to browse processors shared by the openDAW community, for example Probability Gate, Echo / Note Delay and 303 Sequencer. Search by name, author or tag, preview the code and click **Open** to load one into the device. Paste a GitHub link to a script, a folder or a pull request into the field at the bottom to load a script straight from GitHub, so you can try it before it is published. **How to contribute?** explains how to share your own.
+Select **Community Scripts** in the code editor toolbar to browse processors shared by the openDAW community, for example Probability Gate, Echo / Note Delay and 303 Sequencer. Search by name, author or description and click **Open** to load one into the device. It takes the place of the current script with its own parameters and values. [openDAW Community](/manuals/community) explains how to share your own.
 
 ---
 
 ## 10. AI Assistance
 
-Click **Start AI-Prompt** in the editor toolbar to copy a detailed starter prompt to your clipboard. Paste it into any AI assistant to get help writing Spielwerk processors. Once the AI generates code, copy it and click **From Clipboard** to load and compile it directly.
+Click **Get Prompt** in the editor toolbar to copy a detailed starter prompt to your clipboard. Paste it into any AI assistant to get help writing Spielwerk processors. Once the AI generates code, copy it and click **Run Clipboard** to load and run it.
 
 The prompt also covers custom views and carries a design guide derived from the stock devices, so a view the AI writes
 looks like part of openDAW.

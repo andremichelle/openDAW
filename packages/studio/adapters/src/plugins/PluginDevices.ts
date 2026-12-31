@@ -27,7 +27,8 @@ import {PluginCreateValue} from "./PluginManifest"
 
 export namespace PluginDevices {
     const schemaOf = (boxType: string, shape: DeviceFields.Shape): BoxSchema<PointerTypes> => {
-        const schema = SchemaRegistry.find(boxType).unwrap(`no schema for '${boxType}'`)
+        const name = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.boxType, boxType)
+        const schema = SchemaRegistry.find(name).unwrap(`no schema for '${name}'`)
         return DeviceFields.shapeOf(schema) === shape ? schema : panic(`'${boxType}' is no ${shape}`)
     }
 

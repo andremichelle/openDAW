@@ -1,4 +1,4 @@
-import {isInstanceOf, isDefined, Notifier, Observer, Option, SortedSet, Subscription, UUID} from "@opendaw/lib-std"
+import {isDefined, isInstanceOf, Notifier, Observer, Option, SortedSet, Subscription, UUID} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
 import {
     AudioCompositeAdapter,

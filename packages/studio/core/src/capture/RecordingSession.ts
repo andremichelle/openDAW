@@ -1,4 +1,4 @@
-import {Editing, EmptyExec, Errors, Exec, int, isAbsent, isInstanceOf, Maybe, Observer, Option, Subscription, SyncProvider, Terminable, Terminator, TimeSpan, UUID} from "@opendaw/lib-std"
+import {Editing, EditingDraft, EmptyExec, Errors, Exec, int, isAbsent, isInstanceOf, Maybe, Observer, Option, Subscription, SyncProvider, Terminable, Terminator, TimeSpan, UUID} from "@opendaw/lib-std"
 import {Runtime} from "@opendaw/lib-runtime"
 import {ppqn} from "@opendaw/lib-dsp"
 import {TransportAnchor} from "@opendaw/studio-adapters"
@@ -37,6 +37,14 @@ class TakeScope implements Editing {
     hasUnsavedChanges(): boolean {return this.#editing.hasUnsavedChanges()}
     hasNoChanges(): boolean {return this.#editing.hasNoChanges()}
     revertPending(): void {this.#editing.revertPending()}
+    draft(): EditingDraft {
+        const draft = this.#editing.draft()
+        return {
+            modify: (modifier, mark) => this.#run(() => draft.modify(modifier, mark)),
+            mark: () => draft.mark(),
+            revertPending: () => this.#run(() => draft.revertPending())
+        }
+    }
     subscribe(observer: Observer<void>): Subscription {return this.#editing.subscribe(observer)}
 
     hold(): Exec {

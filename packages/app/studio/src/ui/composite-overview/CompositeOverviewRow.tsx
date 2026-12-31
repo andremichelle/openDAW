@@ -19,7 +19,7 @@ import {LayerBranches} from "@/ui/devices/layers/LayerBranches"
 import {MenuItems} from "@/ui/devices/menu-items"
 import {DevicePanelShortcuts} from "@/ui/shortcuts/DevicePanelShortcuts"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
-import {InsertButtons} from "@/ui/devices/panel/InsertButton"
+import {InsertButtons} from "@/ui/devices/panel/InsertButtons"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {CompositeOverviewDragAndDrop} from "./CompositeOverviewDragAndDrop"
 

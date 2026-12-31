@@ -1,4 +1,6 @@
 import * as z from "zod"
+import {Func, isDefined} from "@opendaw/lib-std"
+import {UpdateNotes} from "@/service/UpdateNotes"
 
 // The folder tree published to assets.opendaw.studio/wclaps/index.json, same contract as SoundfontIndex
 export type WclapIndexPlugin = {
@@ -10,7 +12,7 @@ export type WclapIndexPlugin = {
     readonly features: ReadonlyArray<string>
 }
 
-export type WclapIndexEntry = {
+export type WclapIndexEntry = UpdateNotes & {
     readonly uuid: string
     readonly name: string
     readonly size: number
@@ -22,6 +24,8 @@ export type WclapIndexEntry = {
     readonly plugins: ReadonlyArray<WclapIndexPlugin>
     // the ids of the older builds this one replaced
     readonly supersedes: ReadonlyArray<string>
+    // what the author says changed
+    readonly changes: string
     // not offered any more (an odPlug took its place), projects using it still load it
     readonly hidden: boolean
 }
@@ -56,6 +60,8 @@ export namespace WclapIndex {
         license: z.string(),
         plugins: z.array(Plugin),
         supersedes: z.array(z.string()).default([]),
+        changes: z.string().default(""),
+        ...UpdateNotes.Fields,
         hidden: z.boolean().default(false)
     })
 
@@ -80,6 +86,19 @@ export namespace WclapIndex {
         index.folders.forEach(collect)
         return entries
     }
+
+    export const map = (index: WclapIndex, change: Func<WclapIndexEntry, WclapIndexEntry>): WclapIndex => {
+        const inFolder = (folder: WclapIndexFolder): WclapIndexFolder => ({
+            ...folder,
+            ...(isDefined(folder.folders) ? {folders: folder.folders.map(inFolder)} : {}),
+            ...(isDefined(folder.wclaps) ? {wclaps: folder.wclaps.map(change)} : {})
+        })
+        return {...index, folders: index.folders.map(inFolder)}
+    }
+
+    // the same index with some bundles not offered any more
+    export const hide = (index: WclapIndex, uuids: ReadonlySet<string>): WclapIndex =>
+        map(index, entry => uuids.has(entry.uuid) ? {...entry, hidden: true} : entry)
 
     // what a browser offers: without the hidden bundles and the folders they leave empty
     export const listed = (index: WclapIndex): WclapIndex => {

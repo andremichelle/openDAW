@@ -1,8 +1,9 @@
 import * as z from "zod"
+import {UpdateNotes} from "@/service/UpdateNotes"
 
 // The odPlugs members share on the openDAW Community (the community's /api/studio/odplugs/index.json): each plugin's
 // newest version by its content address (UUID.sha256 of the .odplug), `id` the plugin.json id it installs under
-export type OdplugIndexEntry = {
+export type OdplugIndexEntry = UpdateNotes & {
     readonly uuid: string
     readonly id: string
     readonly name: string
@@ -17,6 +18,8 @@ export type OdplugIndexEntry = {
     readonly license: string
     // the ids of the older versions this one replaced
     readonly supersedes: ReadonlyArray<string>
+    // what the author says changed
+    readonly changes: string
 }
 
 export type OdplugIndex = {
@@ -39,7 +42,9 @@ export namespace OdplugIndex {
         url: z.string().default(""),
         description: z.string().default(""),
         license: z.string().default(""),
-        supersedes: z.array(z.string()).default([])
+        supersedes: z.array(z.string()).default([]),
+        changes: z.string().default(""),
+        ...UpdateNotes.Fields
     })
 
     export const schema: z.ZodType<OdplugIndex> = z.object({

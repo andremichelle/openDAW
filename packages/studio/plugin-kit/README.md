@@ -61,7 +61,10 @@ npm run build
    `method(input, length, output, capacity) -> written`, a negative result is an error. It gets no imports, it only
    computes on what it is sent. The editor calls it with `context.wasmWorker("my_worker.wasm").call("method", bytes,
    {maxResultBytes})`, the DSP module through `"workers"` and the job functions of the abi crate.
-8. `script/index.ts` (optional, `"script": "script.js"` in plugin.json): the device in openDAW's scripts. Scripts see
+8. `presets.json` (optional, `"presets": "presets.json"` in plugin.json): the presets the plugin brings along, listed by group in
+   the preset menu of its device. The build checks them against `schema.json`, the
+   [guide](https://opendaw.community/manuals/create-a-plugin/presets) describes the format.
+9. `script/index.ts` (optional, `"script": "script.js"` in plugin.json): the device in openDAW's scripts. Scripts see
    every field by its schema name without it, a script module adds more (`export default (context: PluginScriptContext,
    facade) => ...`, `context.bind`, `context.collect`, getters on `facade`), it must not bind a field the schema
    already shows. A script that uses a plugin from a file runs in a sandbox: no network, no storage of the studio.
@@ -80,5 +83,6 @@ An app built on `@opendaw/studio-sdk` installs one with `await PluginPackages.in
 
 ## Updating a plugin
 
-Raise `version`. Add fields with new keys, never reuse or retype a key: projects saved with the older version load
-with the new one.
+Raise `version`. Add fields with new keys, never reuse or retype a key. In openDAW a project keeps the version it was
+saved with until its user updates the device, which reads the older version's fields with the new one. An app built on
+`@opendaw/studio-sdk` that installs only the new version opens projects of the older one with it.

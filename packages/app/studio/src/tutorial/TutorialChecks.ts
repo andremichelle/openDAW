@@ -6,7 +6,8 @@ import {
     WclapInstrumentBox, WerkstattDeviceBox, WerkstattParameterBox
 } from "@opendaw/studio-boxes"
 import {
-    AudioRegionBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ChordEventBoxAdapter, DeviceBoxUtils, Devices, EffectDeviceBox, InstrumentBox, InstrumentFactories, PluginBoxes, SignatureTrackAdapter, TrackType
+    AudioRegionBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ChordEventBoxAdapter, DeviceBoxUtils, Devices, EffectDeviceBox, InstrumentBox, InstrumentFactories, PluginBoxes,
+    PluginCatalogue, PluginManifest, SignatureTrackAdapter, TrackType
 } from "@opendaw/studio-adapters"
 import {EffectFactories, Project, WclapBoxes} from "@opendaw/studio-core"
 import {TutorialActionOf, TutorialEffectAction, TutorialInstrumentAction, TutorialNote} from "./Tutorial"
@@ -45,7 +46,7 @@ export namespace TutorialChecks {
     // whatever its name is
     export const isSameInstrument = (unit: AudioUnitBox, action: TutorialInstrumentAction): boolean =>
         instrumentOf(unit).mapOr(box => action.type === "add-plugin"
-            ? isInstanceOf(box, WclapInstrumentBox) && box.clapId.getValue() === action.plugin
+            ? isPlugin(box, action)
             : InstrumentFactories.keyOfBox(box) === action.instrument, false)
 
     export const isNamed = ({label}: InstrumentBox, name: string): boolean =>
@@ -233,7 +234,16 @@ export namespace TutorialChecks {
 
     const notesOf = (region: NoteRegionBox): ReadonlyArray<TutorialNote> => eventsOf(region).map(noteOf)
 
-    const isInstrumentBox = (box: Box): box is InstrumentBox => isDefined(InstrumentFactories.keyOfBox(box))
+    const isInstrumentBox = (box: Box): box is InstrumentBox =>
+        isDefined(InstrumentFactories.keyOfBox(box)) || odplugOf(box).nonEmpty()
+
+    // an instrument installed from an .odplug
+    const odplugOf = (box: Box): Option<PluginManifest> =>
+        Option.wrap(PluginCatalogue.byBoxType(box.name).unwrapOrUndefined())
+
+    const isPlugin = (box: Box, {plugin, name}: TutorialActionOf<"add-plugin">): boolean => isInstanceOf(box, WclapInstrumentBox)
+        ? box.clapId.getValue() === plugin
+        : odplugOf(box).mapOr(manifest => manifest.id === plugin || manifest.name.toLowerCase() === name.toLowerCase(), false)
 
     const isNextTo = (first: TutorialNote, second: TutorialNote): boolean =>
         Math.abs(first.pitch - second.pitch) <= 1 && Math.abs(first.position - second.position) < first.duration

@@ -26,9 +26,9 @@ Example uses:
 
 Independent pre-delay for each stereo channel, creating offset between left and right delay taps. Each channel has two controls:
 
-**Sync (pre sync L / pre sync R)**: Tempo-synced pre-delay as a musical fraction. Set to "Off" to disable sync and use milliseconds instead.
+**sync**: Tempo-synced pre-delay as a musical fraction, or "Off".
 
-**Milliseconds (pre ms L / pre ms R)**: Free-running pre-delay time. Range: 0 to 1000 ms. Only active when sync is set to "Off".
+**millis**: Pre-delay time in milliseconds, added to sync. Range: 0 to 1000 ms. Set sync to "Off" to use milliseconds alone.
 
 Use cases:
 - Complex rhythmic patterns with different L/R delay timing
@@ -39,11 +39,11 @@ Use cases:
 
 ## 2. Delay Time
 
-Main delay time with two modes:
+Main delay time, the sum of two controls:
 
-**Sync (delay)**: Tempo-synced delay time as a musical fraction. Set to "Off" to use milliseconds instead.
+**sync**: Tempo-synced delay time as a musical fraction, or "Off".
 
-**Milliseconds (ms)**: Free-running delay time. Range: 0 to 1000 ms. Only active when sync is set to "Off".
+**millis**: Delay time in milliseconds, added to sync. Range: 0 to 1000 ms. Set sync to "Off" to use milliseconds alone, or add a few milliseconds to move the echoes slightly off the beat.
 
 Available musical fractions (ascending):
 
@@ -57,7 +57,7 @@ Available musical fractions (ascending):
 | 1/24 | 3/16 | 1/2 |
 | 3/64 | | 1/1 |
 
-Delay time updates smoothly when changed, interpolating over 0.5 seconds to avoid clicks.
+Delay time updates smoothly when changed, interpolating over 0.25 seconds to avoid clicks.
 
 ---
 
@@ -87,9 +87,9 @@ Stereo crossfeed amount. Range: 0% to 100%.
 
 Low-frequency oscillator modulating the delay time for chorus-like effects and movement.
 
-**Speed (lfo speed)**: LFO rate. Range: 0.1 Hz to 5.0 Hz (exponential scaling).
+**Speed**: LFO rate. Range: 0.1 Hz to 5.0 Hz (exponential scaling).
 
-**Depth (lfo depth)**: Modulation amount in milliseconds. Range: 0 to 50 ms.
+**Depth**: Modulation amount in milliseconds. Range: 0 to 50 ms.
 
 - **0 ms**: No modulation, static delay time
 - **Low values (1-5 ms)**: Subtle chorus/doubling effect
@@ -113,15 +113,15 @@ The filter uses an exponential frequency mapping from 20 Hz to 20 kHz, applied w
 
 ## 7. Dry
 
-Level of the original unprocessed signal. Range: -72 dB to 0 dB.
+Level of the original unprocessed signal. Range: -∞ to 0 dB.
 
-Set to -72 dB for a 100% wet signal, useful on send/return configurations.
+Set to -∞ for a 100% wet signal, useful on send/return configurations.
 
 ---
 
 ## 8. Wet
 
-Level of the delayed signal. Range: -72 dB to 0 dB.
+Level of the delayed signal. Range: -∞ to 0 dB.
 
 Adjust relative to Dry for the desired effect intensity.
 

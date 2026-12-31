@@ -92,10 +92,10 @@ export class RegionContentStartModifier implements RegionModifier {
     selectedModifyStrategy(): RegionModifyStrategy {return this.#selectedModifyStrategy}
     unselectedModifyStrategy(): RegionModifyStrategy {return RegionModifyStrategy.Identity}
 
-    update({clientX}: Dragging.Event): void {
+    update({clientX, shiftKey}: Dragging.Event): void {
         const clientRect = this.#element.getBoundingClientRect()
         const newDelta = this.#snapping.computeDelta(
-            this.#pointerPulse, clientX - clientRect.left, this.#reference.position)
+            this.#pointerPulse, clientX - clientRect.left, this.#reference.position, shiftKey)
         const clampedDelta = Math.max(this.#computeMinDelta(), Math.min(newDelta, this.#computeMaxDelta()))
         if (this.#delta !== clampedDelta) {
             this.#delta = clampedDelta

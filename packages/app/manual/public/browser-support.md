@@ -9,6 +9,7 @@ However, there are differences in which web APIs are supported by each browser.
 | Select Audio-Output | Yes    | No                           | No     |
 | Midi Devices        | Yes    | [Yes](/manuals/firefox-midi) | No     |
 | File Api            | Yes    | ⚠️                           | ⚠️     |
+| Record Studio       | Yes    | No                           | No     |
 
 ## Legend
 

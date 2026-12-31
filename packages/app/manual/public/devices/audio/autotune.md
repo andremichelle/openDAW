@@ -51,4 +51,6 @@ The strip shows what the device hears and does: the detected note, the target no
 - Feed it a **dry, clean signal**: correction before reverb, delay or heavy distortion.
 - For transparent tuning: full Amount, low Retune, moderate Smooth, and a scale matching the song.
 - For the classic hard-tune vocal: Retune at maximum, scale to the song's key, and sing deliberate note changes.
+- It tracks pitches from 80 to 1100 Hz.
+- It adds a short latency, which openDAW [compensates](/manuals/delay-compensation) in the mix.
 - Breaths and consonants pass through uncorrected by design, only pitched material is shifted.

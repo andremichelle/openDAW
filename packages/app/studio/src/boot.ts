@@ -44,13 +44,17 @@ import {AudioData} from "@opendaw/lib-dsp"
 import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider} from "@opendaw/studio-p2p"
 import {IconSymbol, initializeColors, setColorScheme} from "@opendaw/studio-enums"
 import {
-    NamWasm, PluginLoader, PluginPackages, PluginTravel, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage
+    NamWasm, PluginLoader, PluginPackages, PluginTravel, PluginUses, SampleGarbage, SampleStorage, StudioPreferences,
+    WclapStorage
 } from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
+import {ProjectTitle} from "@/service/ProjectTitle"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
+import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {DeviceUpdates} from "@/service/DeviceUpdates"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
 import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
@@ -135,7 +139,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         return
     }
     await PluginInstalls.restore()
-    PluginResolver.install(PluginTravel.load)
+    PluginResolver.install(PluginTravel.load, true)
+    PluginTravel.installCommunity(build => CommunityAPI.get().loadOdplugBuild(build))
     // a preload only, the editor loads again when it opens and reports a failure there, a project opens without it
     PluginLoader.addStep(({manifest: {id, editor}, url}) => isDefined(editor)
         && !StudioPreferences.settings.debug["plugin-editors-in-frames"] && PluginCatalogue.stock.some(stock => stock.id === id)
@@ -193,6 +198,9 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         sampleManager, soundfontManager, chainedSampleProvider, chainedSoundfontProvider, chainedWclapProvider,
         cloudAuthManager, buildInfo)
     StudioShortcutManager.install(service)
+    ProjectTitle.install(service.projectProfileService, document)
+    DeviceUpdates.install(service)
+    PluginUses.installOpenNames(() => service.optProject.mapOr(({boxGraph}) => boxGraph.boxes().map(({name}) => name), []))
     if (isDefined(context.playbackStats)) {
         new BufferUnderrunDetector(context.playbackStats, service.engine)
     }

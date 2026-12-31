@@ -3,8 +3,10 @@ import {
     Arrays,
     assert,
     Editing,
+    EditingDraft,
     Exec,
     int,
+    isDefined,
     Maybe,
     Notifier,
     Observer,
@@ -414,6 +416,29 @@ export class BoxEditing implements Editing {
         this.#pending.reverse().forEach(modification => modification.inverse(this.#graph, this.#outsideHistory))
         this.#pending.length = 0
         this.#notifier.notify()
+    }
+
+    draft(): EditingDraft {
+        const own: Array<Modification> = []
+        return {
+            modify: (modifier, mark = true) => {
+                if (this.#pending.length === 0) {Arrays.clear(own)}
+                const index = this.#pending.length
+                const result = this.modify(modifier, mark)
+                const modification = this.#pending.at(index)
+                if (isDefined(modification)) {own.push(modification)}
+                return result
+            },
+            mark: () => this.mark(),
+            revertPending: () => {
+                const reverted = own.splice(0).filter(modification => this.#pending.includes(modification))
+                if (reverted.length === 0) {return}
+                const kept = this.#pending.filter(modification => !reverted.includes(modification))
+                reverted.reverse().forEach(modification => modification.inverse(this.#graph, this.#outsideHistory))
+                this.#pending.splice(0, this.#pending.length, ...kept)
+                this.#notifier.notify()
+            }
+        }
     }
 
     disable(): void {

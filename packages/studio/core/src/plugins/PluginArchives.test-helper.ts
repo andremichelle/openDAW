@@ -30,8 +30,17 @@ export const bufferOf = (bytes: Uint8Array): ArrayBuffer =>
 
 export const encodeJson = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value))
 
+// the bytes of a project or graph with one build in its box names replaced by another one (names are UTF-16, both as long)
+export const withBuild = (bytes: ArrayBufferLike, from: string, to: string): ArrayBuffer => {
+    const wide = (text: string) => Array.from(text).flatMap(char => [0, char.charCodeAt(0)])
+    const [source, target, out] = [wide(from), wide(to), new Uint8Array(bytes.slice(0))]
+    out.forEach((_, at) => {if (source.every((byte, index) => out[at + index] === byte)) {out.set(target, at)}})
+    return bufferOf(out)
+}
+
 // an audio effect plugin named after its id, with one device box and a module
-export const effectPlugin = (id: string, version: string = "1.0.0", extraFields: Readonly<Record<number, unknown>> = {}): ArrayBuffer => {
+export const effectPlugin = (id: string, version: string = "1.0.0", extraFields: Readonly<Record<number, unknown>> = {},
+                             boxes: ReadonlyArray<unknown> = [], files: ReadonlyArray<PackedFile> = []): ArrayBuffer => {
     const boxType = `${id}:DeviceBox`
     const manifest = {
         id, key: id, version, kind: "audio-effect", name: `Plugin ${id}`, icon: "Flask", brief: "b",
@@ -49,10 +58,11 @@ export const effectPlugin = (id: string, version: string = "1.0.0", extraFields:
                 ...extraFields
             }
         },
+        pointerRules: {accepts: ["Device", "Selection", "MetaData", "SideChain"], mandatory: false},
         tags: {type: "device", "device-type": "audio-effect"}
     }
     return bufferOf(archive([
-        {path: "plugin.json", bytes: encodeJson(manifest)}, {path: "schema.json", bytes: encodeJson([schema])},
-        {path: "dsp.wasm", bytes: new Uint8Array([0, 97, 115, 109])}
+        {path: "plugin.json", bytes: encodeJson(manifest)}, {path: "schema.json", bytes: encodeJson([schema, ...boxes])},
+        {path: "dsp.wasm", bytes: new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])}, ...files
     ]))
 }

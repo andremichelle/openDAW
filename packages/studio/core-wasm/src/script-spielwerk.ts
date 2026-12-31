@@ -23,6 +23,7 @@ const FLAG_TRANSPORTING = 1 // mirrors abi `BlockFlags::TRANSPORTING`
 const FLAG_DISCONTINUOUS = 1 << 1 // mirrors abi `BlockFlags::DISCONTINUOUS`: a loop wrap or a seek
 
 type ScheduledNote = {position: number, duration: number, pitch: number, velocity: number, cent: number}
+type HeldNote = {id: number, pitch: number}
 type RetainedNote = {id: number, position: number, duration: number, pitch: number, velocity: number, cent: number}
 
 let nextOutputId = 1
@@ -32,7 +33,37 @@ export class SpielwerkRuntime {
     readonly retained: RetainedNote[] = []   // emitted notes awaiting their note-off (position + duration reached)
     readonly scheduled: ScheduledNote[] = [] // notes the script placed in a future block
     readonly sourceToOutput = new Map<number, Set<number>>() // upstream note-on id -> emitted output ids it spawned
+    readonly forwarded = new Map<number, number>() // held upstream note id -> pitch, passed on verbatim
+    ending: ReadonlyArray<HeldNote> = [] // notes of a stopped script, awaiting their note-off
     transporting: boolean = false
+
+    held(): ReadonlyArray<HeldNote> {return [...this.ending, ...this.retained]}
+
+    // the script stopped running: `held` are the notes the instrument still plays
+    abandon(held: ReadonlyArray<HeldNote>): void {
+        this.reset()
+        this.ending = held
+    }
+
+    trackForwarded(memory: ArrayBufferLike, inPtr: number, inCount: number): void {
+        const input = new DataView(memory, inPtr, inCount * RECORD_SIZE)
+        for (let i = 0; i < inCount; i++) {
+            const base = i * RECORD_SIZE
+            const id = input.getUint32(base + 16, true)
+            if (input.getUint32(base + 12, true) === KIND_NOTE_ON) {
+                this.forwarded.set(id, input.getUint32(base + 20, true))
+            } else {
+                this.forwarded.delete(id)
+            }
+        }
+    }
+
+    // a `@no-pass` script took over: the upstream note-offs no longer come through
+    endForwarded(): void {
+        if (this.forwarded.size === 0) {return}
+        this.ending = [...this.ending, ...Array.from(this.forwarded, ([id, pitch]) => ({id, pitch}))]
+        this.forwarded.clear()
+    }
 
     reset(): void {
         this.retained.length = 0
@@ -55,7 +86,7 @@ const writeRecord = (view: DataView, slot: number, kind: number, position: numbe
 
 // Forward the pulled input records UNCHANGED (id, position, duration, pitch, velocity, cent). Used both as the
 // pass-through prologue of a run and as the fallback when there is no live Processor to run at all.
-export const copyEvents = (memory: ArrayBufferLike, inPtr: number, inCount: number,
+const copyEvents = (memory: ArrayBufferLike, inPtr: number, inCount: number,
                            outPtr: number, outMax: number): number => {
     const count = Math.min(inCount, outMax)
     new Uint8Array(memory, outPtr, count * RECORD_SIZE).set(new Uint8Array(memory, inPtr, count * RECORD_SIZE))
@@ -75,6 +106,24 @@ const validateNote = (note: any, from: number): string | null => {
     return null
 }
 
+// What does not fit into the output waits for the next call. Returns the new output count.
+const writeEnding = (runtime: SpielwerkRuntime, out: DataView, outCount: number, outMax: number, position: number): number => {
+    if (runtime.ending.length === 0) {return outCount}
+    const count = Math.min(runtime.ending.length, outMax - outCount)
+    for (let i = 0; i < count; i++) {
+        const {id, pitch} = runtime.ending[i]
+        writeRecord(out, outCount + i, KIND_NOTE_OFF, position, id, pitch, 0, 0, 0)
+    }
+    runtime.ending = runtime.ending.slice(count)
+    return outCount + count
+}
+
+// No script runs (never loaded, or stopped by an error): forward the input and end what the script left sounding.
+export const forwardSpielwerk = (runtime: SpielwerkRuntime, memory: ArrayBufferLike, inPtr: number, inCount: number,
+                                 outPtr: number, outMax: number, from: number, pass: boolean): number =>
+    writeEnding(runtime, new DataView(memory, outPtr, outMax * RECORD_SIZE),
+        pass ? copyEvents(memory, inPtr, inCount, outPtr, outMax) : 0, outMax, from)
+
 type Emit = (kind: number, position: number, id: number, pitch: number, velocity: number, cent: number, duration: number) => void
 
 const releaseHeld = (runtime: SpielwerkRuntime, position: number, emit: Emit): void => {
@@ -86,7 +135,8 @@ const releaseHeld = (runtime: SpielwerkRuntime, position: number, emit: Emit): v
 export const releaseSpielwerk = (runtime: SpielwerkRuntime, memory: ArrayBufferLike,
                                  outPtr: number, outMax: number, position: number): number => {
     const out = new DataView(memory, outPtr, outMax * RECORD_SIZE)
-    let outCount = 0
+    let outCount = writeEnding(runtime, out, 0, outMax, position)
+    runtime.forwarded.clear()
     releaseHeld(runtime, position, (kind, at, id, pitch, velocity, cent, duration) => {
         if (outCount < outMax) {writeRecord(out, outCount++, kind, at, id, pitch, velocity, cent, duration)}
     })
@@ -103,7 +153,7 @@ export const runSpielwerk = (runtime: SpielwerkRuntime, proc: any, memory: Array
     const out = new DataView(memory, outPtr, outMax * RECORD_SIZE)
     // Pass-through prologue: the input goes out verbatim (the output is still empty, so one bulk copy), and the
     // generator's yields are ADDED on top. `@no-pass` scripts skip this and own the output alone.
-    let outCount = pass ? copyEvents(memory, inPtr, inCount, outPtr, outMax) : 0
+    let outCount = writeEnding(runtime, out, pass ? copyEvents(memory, inPtr, inCount, outPtr, outMax) : 0, outMax, from)
     const emit = (kind: number, position: number, id: number, pitch: number, velocity: number, cent: number, duration: number): void => {
         if (outCount >= outMax) {throw new Error(`Note flood: exceeded ${outMax} output notes per range`)}
         writeRecord(out, outCount++, kind, position, id, pitch, velocity, cent, duration)

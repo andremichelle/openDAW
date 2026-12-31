@@ -172,7 +172,8 @@ const ContestContent = ({lifecycle, service, contest}: Construct) => {
             error.retryAfter.ifSome(seconds => blockedUntil = Date.now() + serverOffset + seconds * 1000)
             phase = {type: "failed", message: error.message}
         } else if (Errors.isAbort(error)) {
-            phase = {type: "failed", message: "Could not load the encoder. Check your connection and try again."}
+            const cancelled = phase.type === "busy" && phase.step === "Bundling project"
+            phase = cancelled ? {type: "idle"} : {type: "failed", message: "Could not load the encoder. Check your connection and try again."}
         } else {
             console.warn(error)
             phase = {type: "failed", message: `Something went wrong while preparing your song (${String(error)}).`}

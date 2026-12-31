@@ -70,7 +70,7 @@ export const SlotGrid = ({lifecycle, service, adapter, octave}: Construct) => {
         slotUpdater()
     }
     lifecycle.ownAll(
-        octave.subscribe(slotUpdater),
+        octave.catchupAndSubscribe(slotUpdater),
         adapter.cells.catchupAndSubscribe({
             onAdd: updateSlots,
             onRemove: updateSlots,
