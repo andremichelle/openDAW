@@ -20,7 +20,6 @@ import {
     Color,
     DefaultObservableValue,
     Editing,
-    EmptyExec,
     isDefined,
     Lifecycle,
     MutableObservableValue,
@@ -135,12 +134,15 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
             throw result.error
         }
     }
+    const showFailure = (reason: unknown): void => showError(String(reason))
     if (storedCode.length > 0) {
-        compiler.load(service.audioContext, box).finally(EmptyExec)
+        compiler.load(service.audioContext, box).catch(showFailure)
     } else if (!initialCompiles.has(UUID.toString(adapter.uuid))) {
         const key = UUID.toString(adapter.uuid)
         initialCompiles.add(key)
-        compiler.compile(service.audioContext, editing, box, userCode, true).finally(() => initialCompiles.delete(key))
+        compiler.compile(service.audioContext, editing, box, userCode, true)
+            .catch(showFailure)
+            .finally(() => initialCompiles.delete(key))
     }
     const isEditorActive = (): boolean => service.activeCodeEditor
         .map(state => state.type === "script" && UUID.equals(state.handler.uuid, adapter.uuid)).unwrapOrElse(false)
@@ -440,7 +442,7 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
             }
         },
         adapter.codeChanged.subscribe(() => {
-            compiler.load(service.audioContext, box).finally(EmptyExec)
+            compiler.load(service.audioContext, box).catch(showFailure)
         }),
         service.activeCodeEditor.catchupAndSubscribe(updateEditorIcon),
         service.layout.screen.subscribe(updateEditorIcon),
