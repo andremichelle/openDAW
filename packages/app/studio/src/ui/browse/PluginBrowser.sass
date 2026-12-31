@@ -4,6 +4,12 @@ component
   @include resource-browser("minmax(8em, 1fr) auto auto fit-content(8em) fit-content(7em) auto auto minmax(0, auto)", false)
   column-gap: 14px
 
+  > div.filter > [data-class="button"]
+    font-size: 11px
+
+  > div.filter > :not([data-class="button"]) + [data-class="button"]
+    margin-left: 8px
+
   div.entry
     display: grid
     grid-template-columns: subgrid
@@ -48,12 +54,6 @@ component
         &:hover
           color: var(--color-blue)
           text-decoration: underline
-
-  div.install
-    grid-column: 1 / -1
-    padding: 18px 0 4px 6px
-    display: flex
-    column-gap: 8px
 
   div.empty
     grid-column: 1 / -1

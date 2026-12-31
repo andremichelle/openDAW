@@ -26,7 +26,7 @@ Click a plugin to install it.
 
 For a file you got elsewhere:
 
-1. Click **Import Plugin...** below the list and choose the file.
+1. Click **Import Plugin...** next to the search and choose the file.
 2. Confirm the dialog. Only install plugins from people you trust.
 
 An installed plugin stays on this device and is there again at every start.

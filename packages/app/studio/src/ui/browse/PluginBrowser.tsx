@@ -91,21 +91,11 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
                 .setTriggerProcedure(() => remove(entry).catch(console.warn)))))
         return element
     }
-    const footer: HTMLElement = (
-        <div className="install">
-            <Button lifecycle={lifecycle}
-                    onClick={() => PluginInstalls.installFromFile()}
-                    appearance={{framed: true, color: Colors.blue, cursor: "pointer"}}><span>Import Plugin...</span></Button>
-            <Button lifecycle={lifecycle}
-                    onClick={() => window.open("https://opendaw.community/manuals/create-a-plugin", "_blank", "noopener")}
-                    appearance={{framed: true, cursor: "pointer"}}><span>Plugin Docs</span></Button>
-        </div>
-    )
     const render = (): void => {
         rows.terminate()
         replaceChildren(entries, loaded.entries.length === 0
             ? <div className="empty">{EmptyTexts[location.getValue()]}</div>
-            : PluginListing.search(loaded.entries, filter.getValue()).map(renderRow), footer)
+            : PluginListing.search(loaded.entries, filter.getValue()).map(renderRow))
     }
     const loads = {generation: 0}
     const load = (): void => {
@@ -118,7 +108,7 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
             if (generation !== loads.generation) {return}
             console.warn("Plugins", reason)
             rows.terminate()
-            replaceChildren(entries, <div className="error" onclick={refresh}>The plugins could not be listed. Click to try again.</div>, footer)
+            replaceChildren(entries, <div className="error" onclick={refresh}>The plugins could not be listed. Click to try again.</div>)
         })
     }
     const refresh = (): void => {
@@ -138,6 +128,12 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
                     {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "Plugins on this device"}
                 ]} appearance={{framed: true, landscape: true}}/>
                 <SearchInput lifecycle={lifecycle} model={filter} style={{gridColumn: "1 / -1"}}/>
+                <Button lifecycle={lifecycle}
+                        onClick={() => PluginInstalls.installFromFile()}
+                        appearance={{framed: true, color: Colors.blue, cursor: "pointer"}}><span>Import Plugin...</span></Button>
+                <Button lifecycle={lifecycle}
+                        onClick={() => window.open("https://opendaw.community/manuals/create-a-plugin", "_blank", "noopener")}
+                        appearance={{framed: true, cursor: "pointer"}}><span>Plugin Docs</span></Button>
             </div>
             <header>
                 <span>Plugins</span>
