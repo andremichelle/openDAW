@@ -211,15 +211,15 @@ describe("GlobalMIDIMappings", () => {
         const {GlobalMIDIMappings} = await putOutputVolume(project)
         const {address} = project.primaryAudioUnitBox.volume
         project.midiLearning.forgetMidiConnection(address)
-        expect(project.midiLearning.isMidiControlled(address)).toBe(false)
+        expect(project.midiLearning.hasMidiConnection(address)).toBe(false)
         const before = project.primaryAudioUnitBox.volume.getValue()
         turn(project)
         expect(project.primaryAudioUnitBox.volume.getValue()).toBe(before)
         expect(GlobalMIDIMappings.list().length).toBe(1)
         const other = await createProject()
-        expect(other.midiLearning.isMidiControlled(other.primaryAudioUnitBox.volume.address)).toBe(true)
+        expect(other.midiLearning.hasMidiConnection(other.primaryAudioUnitBox.volume.address)).toBe(true)
         project.midiLearning.switchOn(GlobalMIDIMappings.list()[0])
-        expect(project.midiLearning.isMidiControlled(address)).toBe(true)
+        expect(project.midiLearning.hasMidiConnection(address)).toBe(true)
     })
 
     it("forgets a removed mapping", async () => {
@@ -287,4 +287,61 @@ describe("GlobalMIDIMappings nested settings", () => {
             expect(found.adapter.address.toString()).toBe(other.fields[name].address.toString())
         })
     }
+})
+
+describe("GlobalMIDIMappings behave like mappings of the project", () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => lifecycle.terminate())
+
+    const midiSources = (project: Project) => {
+        const sources = new Set<string>()
+        lifecycle.own(project.parameterFieldAdapters.get(project.primaryAudioUnitBox.volume.address)
+            .catchupAndSubscribeControlSources({
+                onControlSourceAdd: source => sources.add(source),
+                onControlSourceRemove: source => sources.delete(source)
+            }))
+        return sources
+    }
+
+    it("marks the setting as MIDI controlled without a controller being turned", async () => {
+        const project = await createProject()
+        const sources = midiSources(project)
+        let changes = 0
+        lifecycle.own(project.midiLearning.subscribeChanges(() => changes++))
+        await putOutputVolume(project)
+        await Promise.resolve()
+        expect(sources.has("midi")).toBe(true)
+        expect(changes).toBeGreaterThan(0)
+        project.midiLearning.forgetMidiConnection(project.primaryAudioUnitBox.volume.address)
+        await Promise.resolve()
+        expect(sources.has("midi")).toBe(false)
+    })
+
+    it("stays marked when the mapping moves into the project", async () => {
+        const project = await createProject()
+        await putOutputVolume(project)
+        const sources = midiSources(project)
+        const [{entry, adapter}] = project.midiLearning.globalMappings()
+        project.midiLearning.keepInProjectOnly(entry, adapter.field)
+        await Promise.resolve()
+        expect(sources.has("midi")).toBe(true)
+    })
+
+    it("keeps how the setting is mapped when another controller is learned", async () => {
+        const project = await createProject()
+        const {GlobalMIDIMappings} = await putOutputVolume(project)
+        GlobalMIDIMappings.put({...GlobalMIDIMappings.list()[0], min: 0.25, max: 0.5})
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(project.primaryAudioUnitBox.volume)
+        project.midiLearning.receive(new Uint8Array([0xB0, 9, 127]), "x-touch")
+        const [box] = project.midiLearning.controllerBoxes()
+        expect([box.controlId.getValue(), box.min.getValue(), box.max.getValue()]).toEqual([9, 0.25, 0.5])
+    })
+
+    it("exports them with the mappings of the project", async () => {
+        const project = await createProject()
+        await putOutputVolume(project)
+        const {MIDIMappingPreset} = await import("./MIDIMappingPreset")
+        expect(MIDIMappingPreset.create(project).mappings.map(({controlId}) => controlId)).toEqual([7])
+    })
 })

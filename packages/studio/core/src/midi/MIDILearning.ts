@@ -10,6 +10,7 @@ import {
     Observer,
     Option,
     Procedure,
+    Provider,
     RuntimeNotifier,
     SortedSet,
     Subscription,
@@ -31,11 +32,17 @@ import {GlobalMIDIMappings} from "./GlobalMIDIMappings"
 import {MIDIMapping} from "./MIDIMapping"
 import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
 
+/** A setting driven by a controller, wherever the mapping is stored */
 interface MIDIConnection {
-    box: MIDIControllerBox
+    adapter: AutomatableParameterFieldAdapter
+    mapping: Provider<MIDIMapping>
     deliver: Procedure<int>
     subscription: Subscription
 }
+
+type ProjectConnection = MIDIConnection & { box: MIDIControllerBox }
+
+type GlobalConnection = MIDIConnection & { entry: GlobalMIDIMappings.Entry, match: GlobalMIDIMappings.Match }
 
 const AnyChannel = -1
 
@@ -47,16 +54,13 @@ const matches = (settings: Pick<MIDIMapping, "filterDeviceId" | "channel" | "con
     && (settings.channel === AnyChannel || settings.channel === channel)
     && (settings.filterDeviceId === "" || settings.filterDeviceId === deviceId)
 
-const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean =>
-    matches(MIDIMapping.read(box), deviceId, channel, controlId)
-
 export class MIDILearning implements Terminable {
     readonly #terminator = new Terminator()
 
     readonly #project: Project
-    readonly #connections: SortedSet<Address, MIDIConnection>
+    readonly #connections: SortedSet<Address, ProjectConnection>
     readonly #changes: Notifier<void>
-    readonly #globals = new Map<string, {key: string, deliver: Procedure<int>}>()
+    readonly #globals = new Map<string, GlobalConnection>() // by the address of the setting
     // the track chosen for a global mapping, kept until the tracks change
     readonly #globalTracks = new Map<string, {tracks: string, unit: AudioUnitBoxAdapter}>()
 
@@ -65,10 +69,12 @@ export class MIDILearning implements Terminable {
 
     #optMIDIContollers: Option<Field<Pointers.MIDIControllers>> = Option.None
     #optFieldSubscription: Option<Subscription> = Option.None
+    #globalsOutdated = false
+    #terminated = false
 
     constructor(project: Project) {
         this.#project = project
-        this.#connections = Address.newSet<MIDIConnection>(connection => connection.box.address)
+        this.#connections = Address.newSet<ProjectConnection>(connection => connection.box.address)
         this.#changes = this.#terminator.own(new Notifier<void>())
         this.mapMode = this.#terminator.own(new DefaultObservableValue<boolean>(false))
         this.mapTarget = this.#terminator.own(new MutableObservableOption<MIDIMappableField>())
@@ -84,6 +90,22 @@ export class MIDILearning implements Terminable {
             if (!isDefined(event.data)) {return}
             this.receive(event.data, event.target instanceof MIDIInput ? event.target.id : "")
         }))
+        // what can change which global mappings are in effect
+        this.#terminator.own(GlobalMIDIMappings.subscribe(() => this.#invalidateGlobals()))
+        let structureChanged = false
+        this.#terminator.own(project.boxGraph.subscribeToAllUpdates({
+            onUpdate: update => {
+                if (update.type !== "primitive" || typeof update.newValue === "string"
+                    || Number.isInteger(update.newValue)) {structureChanged = true}
+            }
+        }))
+        this.#terminator.own(project.boxGraph.subscribeTransaction({
+            onBeginTransaction: () => {},
+            onEndTransaction: () => {
+                if (structureChanged) {this.#invalidateGlobals()}
+                structureChanged = false
+            }
+        }))
     }
 
     followUser(field: Field<Pointers.MIDIControllers>): void {
@@ -94,15 +116,21 @@ export class MIDILearning implements Terminable {
         this.#optFieldSubscription = Option.wrap(field.pointerHub.catchupAndSubscribe({
             onAdded: ({box: anyBox}) => {
                 const box = asInstanceOf(anyBox, MIDIControllerBox)
-                const {subscription, deliver} = this.#registerMIDIControllerBox(box)
-                this.#connections.add({box, subscription, deliver})
+                const address = box.parameter.targetAddress.unwrap("No parameter address")
+                // the project's mapping takes the setting over from a global one
+                this.#disconnectGlobal(address.toString())
+                const adapter = this.#project.parameterFieldAdapters.get(address)
+                this.#connections.add({box, ...this.#connect(adapter, () => MIDIMapping.read(box))})
+                this.#invalidateGlobals()
                 this.#changes.notify()
             },
             onRemoved: ({box: {address}}) => {
                 this.#connections.removeByKey(address).subscription.terminate()
+                this.#invalidateGlobals()
                 this.#changes.notify()
             }
         }))
+        this.#invalidateGlobals()
     }
 
     get numberOfConnections(): int {return this.#connections.size()}
@@ -116,45 +144,31 @@ export class MIDILearning implements Terminable {
         const channel = MidiData.readChannel(data)
         const controlId = MidiData.readParam1(data)
         const value = MidiData.readParam2(data)
+        this.#syncGlobals()
         if (this.mapMode.getValue()) {
             this.mapTarget.ifSome(field => {
-                const bound = this.#findConnectionByParameterAddress(field.address)
-                    .mapOr(({box}) => accepts(box, deviceId, channel, controlId), false)
+                const bound = this.#findByAddress(field.address)
+                    .mapOr(({mapping}) => matches(mapping(), deviceId, channel, controlId), false)
                 if (!bound) {this.#bind(field, deviceId, channel, controlId)}
                 this.mapTarget.clear()
             })
+            this.#syncGlobals()
         }
-        const own = this.#connections.values().filter(({box}) => accepts(box, deviceId, channel, controlId))
-        own.forEach(({deliver}) => deliver(value))
-        // a controller the project maps itself is not shared with the global mappings
-        if (own.length === 0 && !this.mapMode.getValue()) {
-            this.#deliverGlobal(deviceId, channel, controlId, value)
-        }
+        this.#all()
+            .filter(({mapping}) => matches(mapping(), deviceId, channel, controlId))
+            .forEach(({deliver}) => deliver(value))
     }
 
-    /**
-     * The global mappings in effect in this project: their track and setting exist,
-     * and the project maps neither the setting nor the controller itself.
-     */
-    globalMappings(): ReadonlyArray<{entry: GlobalMIDIMappings.Entry} & GlobalMIDIMappings.Resolved> {
-        if (this.#optMIDIContollers.isEmpty()) {return []}
-        const ranks: Record<GlobalMIDIMappings.Match, int> = {name: 0, wave: 1, position: 2}
-        const taken = new Set<string>()
-        return GlobalMIDIMappings.list()
-            .flatMap(entry => this.#resolveGlobal(entry.slot)
-                .mapOr(resolved => [{entry, ...resolved}], []))
-            .sort((a, b) => ranks[a.match] - ranks[b.match])
-            .filter(({entry, adapter}) => {
-                const {filterDeviceId, channel, controlId} = entry
-                // several mappings may end up on the same setting, the best matching one drives it
-                const key = `${adapter.address.toString()} ${filterDeviceId} ${channel} ${controlId}`
-                if (taken.has(key) || this.hasMidiConnection(adapter.address)
-                    || GlobalMIDIMappings.isOff(this.#project, adapter.address)
-                    || this.#connections.values()
-                        .some(({box}) => accepts(box, filterDeviceId, channel, controlId))) {return false}
-                taken.add(key)
-                return true
-            })
+    /** All mappings in effect in this project */
+    mappings(): ReadonlyArray<{adapter: AutomatableParameterFieldAdapter, mapping: MIDIMapping}> {
+        this.#syncGlobalsIfOutdated()
+        return this.#all().map(({adapter, mapping}) => ({adapter, mapping: mapping()}))
+    }
+
+    /** The global ones among them */
+    globalMappings(): ReadonlyArray<Pick<GlobalConnection, "entry" | "adapter" | "match">> {
+        this.#syncGlobalsIfOutdated()
+        return [...this.#globals.values()]
     }
 
     /** Moves a global mapping into this project, so no other project uses it anymore */
@@ -164,13 +178,8 @@ export class MIDILearning implements Terminable {
     }
 
     hasMidiConnection(address: Address): boolean {
-        return this.#findConnectionByParameterAddress(address).nonEmpty()
-    }
-
-    /** Whether any mapping drives the setting, one of the project or a global one */
-    isMidiControlled(address: Address): boolean {
-        return this.hasMidiConnection(address)
-            || this.globalMappings().some(({adapter}) => adapter.address.equals(address))
+        this.#syncGlobalsIfOutdated()
+        return this.#findByAddress(address).nonEmpty()
     }
 
     /** Stops the setting from being controlled in this project, other projects keep the global mappings */
@@ -232,6 +241,7 @@ export class MIDILearning implements Terminable {
     }
 
     terminate(): void {
+        this.#terminated = true
         this.#killAllConnections()
         this.#terminator.terminate()
     }
@@ -254,7 +264,10 @@ export class MIDILearning implements Terminable {
     #bind(field: MIDIMappableField, deviceId: string, channel: int, controlId: int): void {
         // the parameter's device may have been deleted while it was the target
         if (!field.box.isAttached()) {return}
+        // mapping a setting again keeps how it is mapped, also when that came from a global mapping
+        const previous = this.#findByAddress(field.address).map(({mapping}) => mapping())
         this.createMapping(field, box => {
+            previous.ifSome(mapping => MIDIMapping.write(box, mapping))
             box.deviceId.setValue(deviceId)
             if (box.filterDeviceId.getValue() !== "") {box.filterDeviceId.setValue(deviceId)}
             box.deviceChannel.setValue(channel)
@@ -262,18 +275,17 @@ export class MIDILearning implements Terminable {
         })
     }
 
-    #registerMIDIControllerBox(box: MIDIControllerBox): {subscription: Subscription, deliver: Procedure<int>} {
-        const address = box.parameter.targetAddress.unwrap("No parameter address")
-        const adapter = this.#project.parameterFieldAdapters.get(address)
+    #connect(adapter: AutomatableParameterFieldAdapter, mapping: Provider<MIDIMapping>): MIDIConnection {
         const registration = adapter.registerMidiControl()
-        const {deliver, cancel} = this.#createDelivery(adapter, () => MIDIMapping.read(box))
+        const {deliver, cancel} = this.#createDelivery(adapter, mapping)
         return {
+            adapter, mapping, deliver,
             subscription: {
                 terminate: () => {
                     cancel()
                     registration.terminate()
                 }
-            }, deliver
+            }
         }
     }
 
@@ -304,24 +316,64 @@ export class MIDILearning implements Terminable {
         return {deliver, cancel: () => pendingValue = null}
     }
 
-    #deliverGlobal(deviceId: string, channel: int, controlId: int, value: int): void {
-        const driven = new Set<string>()
-        this.globalMappings()
-            .filter(({entry}) => matches(entry, deviceId, channel, controlId))
-            .forEach(({entry, adapter}) => {
-                const target = adapter.address.toString()
-                if (driven.has(target)) {return}
-                driven.add(target)
-                const id = GlobalMIDIMappings.idOf(entry.slot)
-                // a new delivery when another object is matched or the mapping was changed
-                const key = `${target} ${JSON.stringify(entry)}`
-                let delivery = this.#globals.get(id)
-                if (delivery?.key !== key) {
-                    delivery = {key, deliver: this.#createDelivery(adapter, () => entry).deliver}
-                    this.#globals.set(id, delivery)
-                }
-                delivery.deliver(value)
-            })
+    #invalidateGlobals(): void {
+        if (this.#globalsOutdated) {return}
+        this.#globalsOutdated = true
+        // not right away, this is called while boxes are still being changed
+        queueMicrotask(() => this.#syncGlobalsIfOutdated())
+    }
+
+    #syncGlobalsIfOutdated(): void {
+        if (this.#globalsOutdated) {this.#syncGlobals()}
+    }
+
+    /**
+     * Connects the global mappings in effect in this project: their track and setting exist,
+     * and the project maps neither the setting nor the controller itself.
+     */
+    #syncGlobals(): void {
+        this.#globalsOutdated = false
+        if (this.#terminated) {return}
+        const ranks: Record<GlobalMIDIMappings.Match, int> = {name: 0, wave: 1, position: 2}
+        const own = this.#connections.values()
+        const wanted = new Map<string, Pick<GlobalConnection, "entry" | "adapter" | "match">>()
+        if (this.#optMIDIContollers.nonEmpty()) {
+            GlobalMIDIMappings.list()
+                .flatMap(entry => this.#resolveGlobal(entry.slot)
+                    .mapOr(({adapter, match}) => [{entry, adapter, match}], []))
+                .sort((a, b) => ranks[a.match] - ranks[b.match])
+                .forEach(found => {
+                    const {entry: {filterDeviceId, channel, controlId}, adapter: {address}} = found
+                    // a setting has one mapping, of several global ones the best matching one
+                    if (wanted.has(address.toString())
+                        || this.#findConnectionByParameterAddress(address).nonEmpty()
+                        || GlobalMIDIMappings.isOff(this.#project, address)
+                        || own.some(({mapping}) =>
+                            matches(mapping(), filterDeviceId, channel, controlId))) {return}
+                    wanted.set(address.toString(), found)
+                })
+        }
+        let changed = false
+        this.#globals.forEach((connection, key) => {
+            const next = wanted.get(key)
+            if (isDefined(next) && next.adapter === connection.adapter
+                && JSON.stringify(next.entry) === JSON.stringify(connection.entry)) {
+                wanted.delete(key)
+                return
+            }
+            this.#disconnectGlobal(key)
+            changed = true
+        })
+        wanted.forEach(({entry, adapter, match}, key) => {
+            this.#globals.set(key, {entry, match, ...this.#connect(adapter, () => entry)})
+            changed = true
+        })
+        if (changed) {this.#changes.notify()}
+    }
+
+    #disconnectGlobal(key: string): void {
+        this.#globals.get(key)?.subscription.terminate()
+        this.#globals.delete(key)
     }
 
     #resolveGlobal(slot: GlobalMIDIMappings.Slot): Option<GlobalMIDIMappings.Resolved> {
@@ -340,9 +392,17 @@ export class MIDILearning implements Terminable {
     #killAllConnections(): void {
         this.#connections.forEach(({subscription}) => subscription.terminate())
         this.#connections.clear()
+        Array.from(this.#globals.keys()).forEach(key => this.#disconnectGlobal(key))
     }
 
-    #findConnectionByParameterAddress(address: Address): Option<MIDIConnection> {
+    #all(): ReadonlyArray<MIDIConnection> {return [...this.#connections.values(), ...this.#globals.values()]}
+
+    #findByAddress(address: Address): Option<MIDIConnection> {
+        return Option.wrap(this.#all().find(({adapter}) => adapter.address.equals(address)))
+    }
+
+    // only the project's own, these have a box
+    #findConnectionByParameterAddress(address: Address): Option<ProjectConnection> {
         return Option.wrap(this.#connections.values().find(({box}) =>
             box.parameter.targetAddress.mapOr(target => target.equals(address), false)))
     }

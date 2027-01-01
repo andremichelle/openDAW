@@ -41,15 +41,13 @@ export namespace MIDIMappingPreset {
 
     export const create = (project: Project): MIDIMappingPreset => ({
         version: 1,
-        mappings: project.midiLearning.controllerBoxes().flatMap(box => box.parameter.targetAddress
-            .flatMap(address => project.parameterFieldAdapters.opt(address))
-            .mapOr(adapter => [{
-                address: adapter.address.toString(),
-                unit: unitName(project, adapter),
-                owner: ownerName(project, adapter),
-                parameter: adapter.name,
-                ...MIDIMapping.read(box)
-            }], []))
+        mappings: project.midiLearning.mappings().map(({adapter, mapping}) => ({
+            address: adapter.address.toString(),
+            unit: unitName(project, adapter),
+            owner: ownerName(project, adapter),
+            parameter: adapter.name,
+            ...mapping
+        }))
     })
 
     const isRecord = (value: unknown): value is Record<string, unknown> =>

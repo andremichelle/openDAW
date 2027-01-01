@@ -41,11 +41,11 @@ export const parameterContextItems = <T extends PrimitiveValues>(editing: Editin
                     parameter.track.ifSome(track => tracks.delete(track)))),
         modulationMenu(editing, parameter, disableAutomation),
         MenuItem.default({
-            label: midiDevices.isMidiControlled(field.address)
+            label: midiDevices.hasMidiConnection(field.address)
                 ? "Forget Midi"
                 : "Learn Midi Control..."
         }).setTriggerProcedure(() => {
-            if (midiDevices.isMidiControlled(field.address)) {
+            if (midiDevices.hasMidiConnection(field.address)) {
                 midiDevices.forgetMidiConnection(field.address)
             } else {
                 midiDevices.learnMIDIControls(field).then()
@@ -72,9 +72,9 @@ const modulatorParameterItems = <T extends PrimitiveValues>(editing: Editing,
                 .setTriggerProcedure(() => editing.modify(() =>
                     automation.ifSome(track => owner.unwrap("no lane owner").delete(track)))),
         MenuItem.default({
-            label: midiDevices.isMidiControlled(field.address) ? "Forget Midi" : "Learn Midi Control..."
+            label: midiDevices.hasMidiConnection(field.address) ? "Forget Midi" : "Learn Midi Control..."
         }).setTriggerProcedure(() => {
-            if (midiDevices.isMidiControlled(field.address)) {
+            if (midiDevices.hasMidiConnection(field.address)) {
                 midiDevices.forgetMidiConnection(field.address)
             } else {
                 midiDevices.learnMIDIControls(field).then()

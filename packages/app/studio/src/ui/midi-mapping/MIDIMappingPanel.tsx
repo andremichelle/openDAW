@@ -102,13 +102,13 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const search = new DefaultObservableValue<string>("")
     const sortColumn = new DefaultObservableValue<SortColumn>("track")
     const ascending = new DefaultObservableValue<boolean>(true)
-    const selection: SortedSet<Address, MIDIControllerBox> = Address.newSet<MIDIControllerBox>(box => box.address)
+    const selection: SortedSet<Address, Address> = Address.newSet<Address>(address => address)
     const nothingSelected = new DefaultObservableValue<boolean>(true)
     const allSelected = new DefaultObservableValue<boolean>(false)
     const rowsLifecycle = lifecycle.own(new Terminator())
     const body: HTMLElement = <div className="rows" onInit={element => ScrollFade.install(lifecycle, element)}/>
     const targetLabel: HTMLElement = <span className="target-label"/>
-    let visibleBoxes: ReadonlyArray<MIDIControllerBox> = []
+    let visible: ReadonlyArray<Address> = []
     let syncingSelection = false
     const updateTargetLabel = () => targetLabel.textContent = midiLearning.mapTarget
         .flatMap(field => parameterFieldAdapters.opt(field.address))
@@ -116,7 +116,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const updateSelectionState = () => {
         syncingSelection = true
         nothingSelected.setValue(selection.size() === 0)
-        allSelected.setValue(visibleBoxes.length > 0 && visibleBoxes.every(box => selection.hasKey(box.address)))
+        allSelected.setValue(visible.length > 0 && visible.every(address => selection.hasKey(address)))
         syncingSelection = false
     }
     const projectName = (): string => {
@@ -373,13 +373,24 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         change: (changes: Partial<MIDIMapping>) => void
         min: MutableObservableValue<number>
         max: MutableObservableValue<number>
-        select: HTMLElement
         global: HTMLElement
         removeTooltip: string
         remove: () => void
     }
+    const selectCell = (parameter: Row["parameter"]): HTMLElement => parameter.mapOr(({address}) => {
+        const selected = new DefaultObservableValue<boolean>(selection.hasKey(address))
+        rowsLifecycle.own(selected.subscribe(owner => {
+            if (owner.getValue()) {selection.add(address)} else {selection.removeByKeyIfExist(address)}
+            updateSelectionState()
+        }))
+        return (
+            <Checkbox lifecycle={rowsLifecycle} model={selected}
+                      appearance={{framed: true, color: Colors.black, cursor: "pointer"}}>
+                <Icon symbol={IconSymbol.Checkbox}/>
+            </Checkbox>
+        )
+    }, <span/>)
     const projectBinding = (box: MIDIControllerBox, parameter: Row["parameter"]): Binding => {
-        const selected = new DefaultObservableValue<boolean>(selection.hasKey(box.address))
         const copies = globalCopies(box, parameter)
         // a mapping that is global stays global while it is edited
         const follow = () => {
@@ -391,10 +402,6 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         }
         const removeCopies = () => copies.saved.forEach(entry => GlobalMIDIMappings.remove(entry.slot))
         rowsLifecycle.ownAll(
-            selected.subscribe(owner => {
-                if (owner.getValue()) {selection.add(box)} else {selection.removeByKeyIfExist(box.address)}
-                updateSelectionState()
-            }),
             ...[box.controlId, box.deviceChannel, box.filterDeviceId,
                 box.min, box.max, box.takeover, box.encoding]
                 .map((field: { subscribe: (observer: () => void) => Terminable }) => field.subscribe(follow))
@@ -404,12 +411,6 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             change: changes => editing.modify(() => MIDIMapping.write(box, {...MIDIMapping.read(box), ...changes})),
             min: EditWrapper.forValue(editing, box.min),
             max: EditWrapper.forValue(editing, box.max),
-            select: (
-                <Checkbox lifecycle={rowsLifecycle} model={selected}
-                          appearance={{framed: true, color: Colors.black, cursor: "pointer"}}>
-                    <Icon symbol={IconSymbol.Checkbox}/>
-                </Checkbox>
-            ),
             global: globalCell(copies.saved.length > 0, copies.target.nonEmpty(), () => {
                 if (copies.saved.length > 0) {return removeCopies()}
                 copies.target.ifSome(target =>
@@ -436,7 +437,6 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             change,
             min,
             max,
-            select: <span/>,
             global: globalCell(true, true,
                 () => parameter.ifSome(adapter => midiLearning.keepInProjectOnly(entry, adapter.field)),
                 () => GlobalMIDIMappings.remove(entry.slot)),
@@ -467,7 +467,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         )
         return (
             <div className="row">
-                {binding.select}
+                {selectCell(parameter)}
                 {dropdown(midiDeviceMenu(
                         () => ({deviceId: mapping().filterDeviceId, channel: mapping().channel}),
                         (filterDeviceId, channel) => change({filterDeviceId, channel})),
@@ -496,11 +496,14 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const render = () => {
         rowsLifecycle.terminate()
         Html.empty(body)
-        const boxes = midiLearning.controllerBoxes()
-        selection.values().filter(box => !boxes.includes(box)).forEach(box => selection.removeByKey(box.address))
-        const all = [...boxes.map(toRow), ...toGlobalRows()]
+        const all = [...midiLearning.controllerBoxes().map(toRow), ...toGlobalRows()]
+        const addressesOf = (rows: ReadonlyArray<Row>) => rows.flatMap(({parameter}) =>
+            parameter.mapOr(({address}) => [address], []))
+        const mapped = addressesOf(all)
+        selection.values().filter(address => !mapped.some(other => other.equals(address)))
+            .forEach(address => selection.removeByKey(address))
         const rows = all.filter(matches).sort(compare)
-        visibleBoxes = rows.flatMap(({box}) => isDefined(box) ? [box] : [])
+        visible = addressesOf(rows)
         updateSelectionState()
         if (all.length === 0) {
             body.append(<div className="placeholder">
@@ -531,8 +534,8 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     lifecycle.ownAll(
         allSelected.subscribe(owner => {
             if (syncingSelection) {return}
-            visibleBoxes.forEach(box => owner.getValue()
-                ? selection.add(box) : selection.removeByKeyIfExist(box.address))
+            visible.forEach(address => owner.getValue()
+                ? selection.add(address) : selection.removeByKeyIfExist(address))
             render()
         }),
         midiLearning.subscribeChanges(() => renderRequest.request()),
@@ -541,11 +544,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         ascending.subscribe(() => renderRequest.request()),
         boxGraph.subscribeToAllUpdates({
             onUpdate: update => {
-                // tracks and devices coming or going change which global mappings apply
-                if (update.type === "new" || update.type === "delete"
-                    || (update.type === "primitive" && typeof update.newValue === "string")) {
-                    renderRequest.request()
-                }
+                if (update.type === "primitive" && typeof update.newValue === "string") {renderRequest.request()}
             }
         }),
         midiLearning.mapTarget.catchupAndSubscribe(updateTargetLabel),
@@ -577,10 +576,12 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                         appearance={{framed: true, tooltip: "Delete selected mappings", cursor: "pointer"}}
                         disabled={nothingSelected}
                         onClick={() => {
-                            const boxes = [...selection.values()]
+                            const addresses = [...selection.values()]
+                            const boxes = midiLearning.controllerBoxes().filter(box => box.parameter.targetAddress
+                                .mapOr(target => addresses.some(address => address.equals(target)), false))
                             selection.clear()
-                            boxes.forEach(box => box.parameter.targetAddress
-                                .ifSome(address => midiLearning.switchOffGlobal(address)))
+                            addresses.forEach(address => midiLearning.switchOffGlobal(address))
+                            // one undo step for all mappings of the project
                             editing.modify(() => boxes.forEach(box => box.delete()))
                         }}>
                     <Icon symbol={IconSymbol.Delete}/><span>Delete selected</span>
