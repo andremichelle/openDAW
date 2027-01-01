@@ -3,10 +3,10 @@ import {Address, Box} from "@opendaw/lib-box"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {CubedDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {ClassicWaveform} from "@opendaw/lib-dsp"
-import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-adapters"
+import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, BoxAdapter} from "@opendaw/studio-adapters"
 import type {Project} from "../project"
-import {MIDITakeover} from "./MIDITakeover"
-import {MIDIEncoding} from "./MIDIEncoding"
+import type {MIDIMapping} from "./MIDIMapping"
+import {BoxRoute} from "./BoxRoute"
 
 /**
  * MIDI mappings shared by all projects. A target is described without project specific ids: the track by its
@@ -14,7 +14,8 @@ import {MIDIEncoding} from "./MIDIEncoding"
  * whatever project is open, by name first, then by wave shape (closest position), then by position alone.
  */
 export namespace GlobalMIDIMappings {
-    export type Device = "channelstrip" | "instrument" | "audio-effect" | "midi-effect"
+    // "nested" is anything further down (send, drum pad, layer, ...), "project" is not on a track at all
+    export type Device = "channelstrip" | "instrument" | "audio-effect" | "midi-effect" | "nested" | "project"
 
     export type Slot = {
         unit: AudioUnitType
@@ -25,24 +26,20 @@ export namespace GlobalMIDIMappings {
         deviceIndex: int // position in the effect chain, zero otherwise
         boxName: string // the device type, a different device at the same position is left alone
         fieldKeys: ReadonlyArray<int>
+        route?: ReadonlyArray<BoxRoute.Step> // only for nested and project
+        root?: BoxRoute.Step // only for project
     }
 
-    export type Entry = {
+    /** A mapping like any other, plus what finds its target in another project */
+    export type Entry = MIDIMapping & {
         slot: Slot
         parameter: string // display only
-        filterDeviceId: string
-        channel: int
-        controlId: int
-        min: unitValue
-        max: unitValue
-        takeover: MIDITakeover
-        encoding: MIDIEncoding
     }
 
     export type Match = "name" | "wave" | "position"
 
     export type Resolved = {
-        unit: AudioUnitBoxAdapter
+        unit?: AudioUnitBoxAdapter // none for a setting of the project as a whole
         match: Match
         adapter: AutomatableParameterFieldAdapter
     }
@@ -57,8 +54,10 @@ export namespace GlobalMIDIMappings {
     export const trackIdOf = ({unit, position, name, wave}: Slot): string =>
         JSON.stringify([unit, position, name, wave])
 
-    export const idOf = (slot: Slot): string =>
-        `${trackIdOf(slot)}/${slot.device}/${slot.deviceIndex}/${slot.boxName}/${slot.fieldKeys.join(".")}`
+    const settingOf = ({device, deviceIndex, boxName, fieldKeys, root, route}: Slot): string =>
+        `${device}/${deviceIndex}/${boxName}/${fieldKeys.join(".")}/${JSON.stringify([root ?? null, route ?? []])}`
+
+    export const idOf = (slot: Slot): string => `${trackIdOf(slot)}/${settingOf(slot)}`
 
     const isEntry = (value: any): value is Entry =>
         isDefined(value) && isDefined(value.slot) && Array.isArray(value.slot.fieldKeys)
@@ -73,7 +72,10 @@ export namespace GlobalMIDIMappings {
         const text = readText()
         if (cache.mapOr(cached => cached.text === text, false)) {return cache.unwrap().entries}
         const {status, value} = tryCatch((): unknown => JSON.parse(text))
-        const entries = status === "success" && Array.isArray(value) ? value.filter(isEntry) : []
+        const entries = status === "success" && Array.isArray(value)
+            // mappings saved before the device id was kept
+            ? value.filter(isEntry).map(entry => ({...entry, deviceId: entry.deviceId ?? entry.filterDeviceId}))
+            : []
         cache = Option.wrap({text, entries})
         return entries
     }
@@ -87,7 +89,7 @@ export namespace GlobalMIDIMappings {
 
     const sameSetting = (a: Slot, b: Slot): boolean =>
         a.unit === b.unit && a.name === b.name && a.device === b.device && a.deviceIndex === b.deviceIndex
-        && a.boxName === b.boxName && a.fieldKeys.join(".") === b.fieldKeys.join(".")
+        && settingOf(a) === settingOf(b)
 
     /** Global mappings of this very setting. The position only matters for tracks sharing their name. */
     export const entriesOf = (project: Project, slot: Slot): ReadonlyArray<Entry> => {
@@ -170,43 +172,68 @@ export namespace GlobalMIDIMappings {
                 return unit.audioEffects.mapOr(effects => effects.adapters().map(effect => effect.box), [])
             case "midi-effect":
                 return unit.midiEffects.mapOr(effects => effects.adapters().map(effect => effect.box), [])
+            case "nested":
+            case "project":
+                return [] // found by their route
         }
     }
 
-    /** None for parameters that have no position, like sends, drum pads or layers of a composite */
-    export const slotOf = (project: Project, adapter: AutomatableParameterFieldAdapter): Option<Slot> =>
-        ParameterOwner.audioUnitOf(project, adapter.field).flatMap(unit => {
-            const position = unitsOfType(project, unit.type).indexOf(unit)
-            const devices: ReadonlyArray<Device> = ["channelstrip", "instrument", "audio-effect", "midi-effect"]
-            for (const device of devices) {
-                const boxes = devicesOf(unit, device)
-                const deviceIndex = boxes.findIndex(box => box === adapter.field.box)
-                if (deviceIndex !== -1 && position !== -1) {
-                    return Option.wrap<Slot>({
-                        unit: unit.type, position, device, deviceIndex,
-                        name: unit.label,
-                        wave: waveOf(unit),
-                        boxName: adapter.field.box.name,
-                        fieldKeys: Array.from(adapter.address.fieldKeys)
-                    })
-                }
+    export const slotOf = (project: Project, adapter: AutomatableParameterFieldAdapter): Option<Slot> => {
+        const box = adapter.field.box
+        const boxName = box.name
+        const fieldKeys = Array.from(adapter.address.fieldKeys)
+        const {unit: unitBox, root, steps} = BoxRoute.of(box)
+        if (unitBox.isEmpty()) {
+            return Option.wrap<Slot>({
+                unit: AudioUnitType.Output, position: 0, name: "", wave: "", device: "project", deviceIndex: 0,
+                boxName, fieldKeys, root: root.unwrap(), route: steps
+            })
+        }
+        const units = project.rootBoxAdapter.audioUnits.adapters()
+        const unit = units.find(other => other.box === unitBox.unwrap())
+        if (!isDefined(unit)) {return Option.None}
+        const track = {
+            unit: unit.type, position: unitsOfType(project, unit.type).indexOf(unit),
+            name: unit.label, wave: waveOf(unit)
+        }
+        const devices: ReadonlyArray<Device> = ["channelstrip", "instrument", "audio-effect", "midi-effect"]
+        for (const device of devices) {
+            const deviceIndex = devicesOf(unit, device).findIndex(other => other === box)
+            if (deviceIndex !== -1) {
+                return Option.wrap<Slot>({...track, device, deviceIndex, boxName, fieldKeys})
             }
-            return Option.None
-        })
+        }
+        return Option.wrap<Slot>({...track, device: "nested", deviceIndex: 0, boxName, fieldKeys, route: steps})
+    }
+
+    const adapterOf = (project: Project, box: Box, slot: Slot): Option<AutomatableParameterFieldAdapter> => {
+        if (box.name !== slot.boxName) {return Option.None}
+        // parameters register when their box's adapter is created, which may not have happened yet
+        project.boxAdapters.adapterFor(box, (_adapter: unknown): _adapter is BoxAdapter => true)
+        return project.parameterFieldAdapters.opt(Address.compose(box.address.uuid, ...slot.fieldKeys))
+    }
+
+    const boxOf = (unit: AudioUnitBoxAdapter, slot: Slot): Option<Box> => slot.device === "nested"
+        ? BoxRoute.follow(unit.box, slot.route ?? [])
+        : Option.wrap(devicesOf(unit, slot.device).at(slot.deviceIndex))
 
     /**
-     * The first matching track having the device the slot asks for.
+     * The first matching track having the setting the slot asks for.
      * A preferred track is taken first, even if it stopped matching, f.e. because its wave shape has been turned.
      */
     export const resolve = (project: Project, slot: Slot, preferred?: AudioUnitBoxAdapter): Option<Resolved> => {
+        if (slot.device === "project") {
+            if (!isDefined(slot.root)) {return Option.None}
+            return BoxRoute.followFromProject(project.boxGraph.boxes(), slot.root, slot.route ?? [])
+                .flatMap(box => adapterOf(project, box, slot))
+                .map(adapter => ({match: "position" as Match, adapter}))
+        }
         const matching = candidates(project, slot)
         const ordered = isDefined(preferred)
             ? [{unit: preferred, match: matching.find(({unit}) => unit === preferred)?.match ?? "wave"}, ...matching]
             : matching
         for (const {unit, match} of ordered) {
-            const box = devicesOf(unit, slot.device).at(slot.deviceIndex)
-            if (!isDefined(box) || box.name !== slot.boxName) {continue}
-            const adapter = project.parameterFieldAdapters.opt(Address.compose(box.address.uuid, ...slot.fieldKeys))
+            const adapter = boxOf(unit, slot).flatMap(box => adapterOf(project, box, slot))
             if (adapter.nonEmpty()) {return Option.wrap<Resolved>({unit, match, adapter: adapter.unwrap()})}
         }
         return Option.None

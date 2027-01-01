@@ -28,10 +28,8 @@ import {MIDIControllerBox} from "@opendaw/studio-boxes"
 import {MIDIMappingTransform} from "./MIDIMappingTransform"
 import {MIDIMappingState} from "./MIDIMappingState"
 import {GlobalMIDIMappings} from "./GlobalMIDIMappings"
+import {MIDIMapping} from "./MIDIMapping"
 import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
-
-type ControllerSettings = Pick<GlobalMIDIMappings.Entry,
-    "filterDeviceId" | "channel" | "controlId" | "min" | "max" | "takeover" | "encoding">
 
 interface MIDIConnection {
     box: MIDIControllerBox
@@ -43,17 +41,14 @@ const AnyChannel = -1
 
 export type MIDIMappableField = PrimitiveField<PrimitiveValues, Pointers.MIDIControl | Pointers>
 
-const matches = (settings: Pick<ControllerSettings, "filterDeviceId" | "channel" | "controlId">,
+const matches = (settings: Pick<MIDIMapping, "filterDeviceId" | "channel" | "controlId">,
                  deviceId: string, channel: int, controlId: int): boolean =>
     settings.controlId === controlId
     && (settings.channel === AnyChannel || settings.channel === channel)
     && (settings.filterDeviceId === "" || settings.filterDeviceId === deviceId)
 
-const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean => matches({
-    controlId: box.controlId.getValue(),
-    channel: box.deviceChannel.getValue(),
-    filterDeviceId: box.filterDeviceId.getValue()
-}, deviceId, channel, controlId)
+const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean =>
+    matches(MIDIMapping.read(box), deviceId, channel, controlId)
 
 export class MIDILearning implements Terminable {
     readonly #terminator = new Terminator()
@@ -164,16 +159,7 @@ export class MIDILearning implements Terminable {
 
     /** Moves a global mapping into this project, so no other project uses it anymore */
     keepInProjectOnly(entry: GlobalMIDIMappings.Entry, field: MIDIMappableField): void {
-        this.createMapping(field, box => {
-            box.deviceId.setValue(entry.filterDeviceId)
-            box.filterDeviceId.setValue(entry.filterDeviceId)
-            box.deviceChannel.setValue(entry.channel)
-            box.controlId.setValue(entry.controlId)
-            box.min.setValue(entry.min)
-            box.max.setValue(entry.max)
-            box.takeover.setValue(entry.takeover)
-            box.encoding.setValue(entry.encoding)
-        })
+        this.createMapping(field, box => MIDIMapping.write(box, entry))
         GlobalMIDIMappings.remove(entry.slot)
     }
 
@@ -280,12 +266,7 @@ export class MIDILearning implements Terminable {
         const address = box.parameter.targetAddress.unwrap("No parameter address")
         const adapter = this.#project.parameterFieldAdapters.get(address)
         const registration = adapter.registerMidiControl()
-        const {deliver, cancel} = this.#createDelivery(adapter, () => ({
-            min: box.min.getValue(),
-            max: box.max.getValue(),
-            takeover: box.takeover.getValue(),
-            encoding: box.encoding.getValue()
-        }))
+        const {deliver, cancel} = this.#createDelivery(adapter, () => MIDIMapping.read(box))
         return {
             subscription: {
                 terminate: () => {
@@ -350,7 +331,9 @@ export class MIDILearning implements Terminable {
         const chosen = this.#globalTracks.get(id)
         const resolved = GlobalMIDIMappings.resolve(this.#project, slot,
             chosen?.tracks === tracks ? chosen.unit : undefined)
-        resolved.ifSome(({unit}) => this.#globalTracks.set(id, {tracks, unit}))
+        resolved.ifSome(({unit}) => {
+            if (isDefined(unit)) {this.#globalTracks.set(id, {tracks, unit})}
+        })
         return resolved
     }
 

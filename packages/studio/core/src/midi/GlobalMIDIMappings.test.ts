@@ -1,8 +1,11 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
-import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {InstrumentFactories, ProjectSkeleton, BoxAdapter} from "@opendaw/studio-adapters"
 import {ClassicWaveform} from "@opendaw/lib-dsp"
-import {MIDIControllerBox, UserInterfaceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFileBox, AuxSendBox, DelayDeviceBox,
+    GrooveShuffleBox, LfoModulatorBox, MIDIControllerBox, ModulationBox, PlayfieldDeviceBox, PlayfieldSampleBox, UserInterfaceBox, VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "../project/ProjectEnv"
 import type {Project} from "../project/Project"
 
@@ -52,7 +55,7 @@ const putOutputVolume = async (project: Project) => {
     const adapter = project.parameterFieldAdapters.get(project.primaryAudioUnitBox.volume.address)
     const slot = GlobalMIDIMappings.slotOf(project, adapter).unwrap("slot")
     GlobalMIDIMappings.put({
-        slot, parameter: adapter.name, filterDeviceId: "", channel: 0, controlId: 7,
+        slot, parameter: adapter.name, deviceId: "", filterDeviceId: "", channel: 0, controlId: 7,
         min: 0.0, max: 1.0, takeover: MIDITakeover.Jump, encoding: MIDIEncoding.Absolute
     })
     return {GlobalMIDIMappings, slot}
@@ -80,7 +83,7 @@ const learnVolume = async (synths: ReadonlyArray<Synth>, index: number) => {
     const adapter = project.parameterFieldAdapters.get(tracks[index].volume.address)
     GlobalMIDIMappings.put({
         slot: GlobalMIDIMappings.slotOf(project, adapter).unwrap("slot"),
-        parameter: adapter.name, filterDeviceId: "", channel: 0, controlId: 7,
+        parameter: adapter.name, deviceId: "", filterDeviceId: "", channel: 0, controlId: 7,
         min: 0.0, max: 1.0, takeover: MIDITakeover.Jump, encoding: MIDIEncoding.Absolute
     })
 }
@@ -225,4 +228,63 @@ describe("GlobalMIDIMappings", () => {
         GlobalMIDIMappings.remove(slot)
         expect(GlobalMIDIMappings.list()).toEqual([])
     })
+})
+
+// builds a send, a layered effect and drum pads, and returns one parameter of each
+const createNested = async (notes: ReadonlyArray<number>) => {
+    const project = await createProject()
+    const graph = project.boxGraph
+    const fields = project.editing.modify(() => {
+        const {audioUnitBox, instrumentBox} = project.api.createInstrument(InstrumentFactories.Playfield)
+        const playfield = asInstanceOf(instrumentBox, PlayfieldDeviceBox)
+        const send = AuxSendBox.create(graph, UUID.generate(), box => {
+            box.audioUnit.refer(audioUnitBox.auxSends)
+            box.targetBus.refer(project.primaryAudioBusBox.input)
+        })
+        const composite = AudioEffectCompositeBox.create(graph, UUID.generate(), box => {
+            box.host.refer(audioUnitBox.audioEffects)
+        })
+        const layer = AudioEffectCompositeCellBox.create(graph, UUID.generate(), box => {
+            box.composite.refer(composite.entries)
+        })
+        const delay = DelayDeviceBox.create(graph, UUID.generate(), box => box.host.refer(layer.audioEffects))
+        const file = AudioFileBox.create(graph, UUID.generate())
+        const pads = notes.map(note => PlayfieldSampleBox.create(graph, UUID.generate(), box => {
+            box.device.refer(playfield.samples)
+            box.file.refer(file)
+            box.index.setValue(note)
+        }))
+        const lfo = LfoModulatorBox.create(graph, UUID.generate(), box => box.collection.refer(project.rootBox.modulators))
+        const modulation = ModulationBox.create(graph, UUID.generate(), box => {
+            box.source.refer(lfo.assignments)
+            box.target.refer(delay.feedback)
+        })
+        const groove = asInstanceOf(project.rootBox.groove.targetVertex.unwrap("groove").box, GrooveShuffleBox)
+        return {
+            send: send.sendGain, layer: layer.gain, effect: delay.wet, pad: pads[pads.length - 1].pitch,
+            modulator: lfo.phase, depth: modulation.depth, groove: groove.amount
+        }
+    }).unwrap("createNested")
+    return {project, fields}
+}
+
+describe("GlobalMIDIMappings nested settings", () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => lifecycle.terminate())
+
+    for (const name of ["send", "layer", "effect", "pad", "modulator", "depth", "groove"] as const) {
+        it(`finds the same ${name} in another project`, async () => {
+            const {GlobalMIDIMappings} = await import("./GlobalMIDIMappings")
+            const source = await createNested([36, 38])
+            const {address} = source.fields[name]
+            source.project.boxAdapters.adapterFor(source.fields[name].box,
+                (_adapter: unknown): _adapter is BoxAdapter => true)
+            const slot = GlobalMIDIMappings.slotOf(source.project,
+                source.project.parameterFieldAdapters.get(address)).unwrap("slot")
+            // the other project has one more pad in front, the pad is found by its note
+            const other = await createNested([35, 36, 38])
+            const found = GlobalMIDIMappings.resolve(other.project, slot).unwrap("resolved")
+            expect(found.adapter.address.toString()).toBe(other.fields[name].address.toString())
+        })
+    }
 })
