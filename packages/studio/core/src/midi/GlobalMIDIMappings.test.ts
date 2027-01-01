@@ -1,0 +1,190 @@
+import {afterEach, beforeEach, describe, expect, it} from "vitest"
+import {asInstanceOf, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
+import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {ClassicWaveform} from "@opendaw/lib-dsp"
+import {MIDIControllerBox, UserInterfaceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import type {ProjectEnv} from "../project/ProjectEnv"
+import type {Project} from "../project/Project"
+
+// jsdom lacks AudioWorkletNode, which EngineWorklet extends at module-eval time.
+if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
+    Reflect.set(globalThis, "AudioWorkletNode", class {})
+}
+
+const createEnv = (): ProjectEnv => ({
+    audioContext: undefined,
+    audioWorklets: undefined,
+    sampleManager: {
+        getOrCreate: (uuid: UUID.Bytes) => ({
+            get data() {return Option.None},
+            get peaks() {return Option.None},
+            get uuid() {return uuid},
+            get state() {return {type: "idle"} as const},
+            invalidate() {},
+            subscribe: () => Terminable.Empty
+        }),
+        record: () => {},
+        invalidate: () => {},
+        remove: () => {},
+        register: () => Terminable.Empty
+    },
+    soundfontManager: undefined,
+    sampleService: undefined,
+    soundfontService: undefined
+}) as unknown as ProjectEnv
+
+const lifecycle = new Terminator()
+
+const createProject = async (): Promise<Project> => {
+    const {Project} = await import("../project/Project")
+    return lifecycle.own(Project.fromSkeleton(createEnv(), ProjectSkeleton.empty({
+        createDefaultUser: true, createOutputMaximizer: false
+    })))
+}
+
+// full value on controller 7, channel 1
+const turn = (project: Project) => project.midiLearning.receive(new Uint8Array([0xB0, 7, 127]), "x-touch")
+
+const putOutputVolume = async (project: Project) => {
+    const {GlobalMIDIMappings} = await import("./GlobalMIDIMappings")
+    const {MIDITakeover} = await import("./MIDITakeover")
+    const {MIDIEncoding} = await import("./MIDIEncoding")
+    const adapter = project.parameterFieldAdapters.get(project.primaryAudioUnitBox.volume.address)
+    const slot = GlobalMIDIMappings.slotOf(project, adapter).unwrap("slot")
+    GlobalMIDIMappings.put({
+        slot, parameter: adapter.name, filterDeviceId: "", channel: 0, controlId: 7,
+        min: 0.0, max: 1.0, takeover: MIDITakeover.Jump, encoding: MIDIEncoding.Absolute
+    })
+    return {GlobalMIDIMappings, slot}
+}
+
+type Synth = [name: string, wave: ClassicWaveform]
+
+const createSynths = async (...synths: ReadonlyArray<Synth>) => {
+    const project = await createProject()
+    const tracks = project.editing.modify(() => synths.map(([name, wave]) => {
+        const {audioUnitBox, instrumentBox} = project.api.createInstrument(InstrumentFactories.Vaporisateur, {name})
+        const device = asInstanceOf(instrumentBox, VaporisateurDeviceBox)
+        device.oscillators.fields()[0].waveform.setValue(wave)
+        return {volume: audioUnitBox.volume, device}
+    })).unwrap("createSynths")
+    return {project, tracks}
+}
+
+// maps controller 7 to the volume of the given track
+const learnVolume = async (synths: ReadonlyArray<Synth>, index: number) => {
+    const {project, tracks} = await createSynths(...synths)
+    const {GlobalMIDIMappings} = await import("./GlobalMIDIMappings")
+    const {MIDITakeover} = await import("./MIDITakeover")
+    const {MIDIEncoding} = await import("./MIDIEncoding")
+    const adapter = project.parameterFieldAdapters.get(tracks[index].volume.address)
+    GlobalMIDIMappings.put({
+        slot: GlobalMIDIMappings.slotOf(project, adapter).unwrap("slot"),
+        parameter: adapter.name, filterDeviceId: "", channel: 0, controlId: 7,
+        min: 0.0, max: 1.0, takeover: MIDITakeover.Jump, encoding: MIDIEncoding.Absolute
+    })
+}
+
+// which tracks the controller moved
+const turned = async (synths: ReadonlyArray<Synth>) => {
+    const {project, tracks} = await createSynths(...synths)
+    const before = tracks.map(({volume}) => volume.getValue())
+    turn(project)
+    return tracks.map(({volume}, index) => volume.getValue() !== before[index])
+}
+
+const {sine, saw, square} = ClassicWaveform
+
+describe("GlobalMIDIMappings track matching", () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => lifecycle.terminate())
+
+    it("takes the instrument name before wave shape and position", async () => {
+        await learnVolume([["Lead", saw], ["Bass", square]], 1)
+        expect(await turned([["Bass", sine], ["Pad", square]])).toEqual([true, false])
+    })
+
+    it("takes the wave shape before the position when no name matches", async () => {
+        await learnVolume([["Lead", saw], ["Bass", square]], 1)
+        expect(await turned([["Pluck", square], ["Pad", sine]])).toEqual([true, false])
+    })
+
+    it("prefers the saved position among equal wave shapes", async () => {
+        await learnVolume([["Lead", saw], ["Bass", square]], 1)
+        expect(await turned([["Pluck", square], ["Pad", square]])).toEqual([false, true])
+    })
+
+    it("falls back to the position", async () => {
+        await learnVolume([["Lead", saw], ["Bass", square]], 1)
+        expect(await turned([["Pluck", saw], ["Pad", sine]])).toEqual([false, true])
+    })
+
+    it("stays on a track whose wave shape changes", async () => {
+        await learnVolume([["Bass", square]], 0)
+        const {GlobalMIDIMappings} = await import("./GlobalMIDIMappings")
+        const [volume] = GlobalMIDIMappings.list()
+        const source = await createSynths(["Bass", square])
+        const panning = source.project.rootBoxAdapter.audioUnits.adapters()[0].box.panning
+        const slot = GlobalMIDIMappings.slotOf(source.project,
+            source.project.parameterFieldAdapters.get(panning.address)).unwrap("slot")
+        GlobalMIDIMappings.put({...volume, slot, controlId: 8})
+        const {project, tracks} = await createSynths(["Pad", sine], ["Pluck", square])
+        turn(project)
+        project.editing.modify(() => tracks[1].device.oscillators.fields()[0].waveform.setValue(saw))
+        project.midiLearning.receive(new Uint8Array([0xB0, 8, 127]), "x-touch")
+        const pannings = project.rootBoxAdapter.audioUnits.adapters()
+            .filter(unit => unit.label !== "Output").map(unit => unit.box.panning.getValue())
+        expect(pannings).toEqual([0, 1])
+    })
+})
+
+describe("GlobalMIDIMappings", () => {
+    beforeEach(() => localStorage.clear())
+    afterEach(() => lifecycle.terminate())
+
+    it("drives the same position in another project", async () => {
+        await putOutputVolume(await createProject())
+        const other = await createProject()
+        const before = other.primaryAudioUnitBox.volume.getValue()
+        turn(other)
+        expect(other.primaryAudioUnitBox.volume.getValue()).toBeGreaterThan(before)
+        expect(other.midiLearning.numberOfConnections).toBe(0)
+    })
+
+    it("yields to a mapping of the project using the same controller", async () => {
+        const project = await createProject()
+        await putOutputVolume(project)
+        const {midiControllers} = asInstanceOf(project.rootBox.users.pointerHub.incoming()[0].box, UserInterfaceBox)
+        project.editing.modify(() => MIDIControllerBox.create(project.boxGraph, UUID.generate(), box => {
+            box.controllers.refer(midiControllers)
+            box.parameter.refer(project.primaryAudioUnitBox.panning)
+            box.controlId.setValue(7)
+        }))
+        const before = project.primaryAudioUnitBox.volume.getValue()
+        turn(project)
+        expect(project.primaryAudioUnitBox.volume.getValue()).toBe(before)
+    })
+
+    it("finds nothing where the project has no such track or another device", async () => {
+        const project = await createProject()
+        const {GlobalMIDIMappings, slot} = await putOutputVolume(project)
+        expect(GlobalMIDIMappings.resolve(project, {...slot, position: 3, name: ""}).isEmpty()).toBe(true)
+        expect(GlobalMIDIMappings.resolve(project, {...slot, boxName: "OtherBox"}).isEmpty()).toBe(true)
+    })
+
+    it("finds and replaces the copy of a setting after its track has moved", async () => {
+        const project = await createProject()
+        const {GlobalMIDIMappings, slot} = await putOutputVolume(project)
+        const moved = {...slot, position: 3}
+        expect(GlobalMIDIMappings.entriesOf(project, moved).length).toBe(1)
+        GlobalMIDIMappings.save(project, {...GlobalMIDIMappings.list()[0], slot: moved, controlId: 9})
+        expect(GlobalMIDIMappings.list().map(entry => entry.controlId)).toEqual([9])
+    })
+
+    it("forgets a removed mapping", async () => {
+        const project = await createProject()
+        const {GlobalMIDIMappings, slot} = await putOutputVolume(project)
+        GlobalMIDIMappings.remove(slot)
+        expect(GlobalMIDIMappings.list()).toEqual([])
+    })
+})

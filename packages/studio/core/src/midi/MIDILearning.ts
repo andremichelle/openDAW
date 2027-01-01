@@ -28,6 +28,11 @@ import {AnimationFrame} from "@opendaw/lib-dom"
 import {MIDIControllerBox} from "@opendaw/studio-boxes"
 import {MIDIMappingTransform} from "./MIDIMappingTransform"
 import {MIDIMappingState} from "./MIDIMappingState"
+import {GlobalMIDIMappings} from "./GlobalMIDIMappings"
+import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
+
+type ControllerSettings = Pick<GlobalMIDIMappings.Entry,
+    "filterDeviceId" | "channel" | "controlId" | "min" | "max" | "takeover" | "encoding">
 
 interface MIDIConnection {
     box: MIDIControllerBox
@@ -39,13 +44,17 @@ const AnyChannel = -1
 
 export type MIDIMappableField = PrimitiveField<PrimitiveValues, Pointers.MIDIControl | Pointers>
 
-const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean => {
-    if (box.controlId.getValue() !== controlId) {return false}
-    const boxChannel = box.deviceChannel.getValue()
-    if (boxChannel !== AnyChannel && boxChannel !== channel) {return false}
-    const filterDeviceId = box.filterDeviceId.getValue()
-    return filterDeviceId === "" || filterDeviceId === deviceId
-}
+const matches = (settings: Pick<ControllerSettings, "filterDeviceId" | "channel" | "controlId">,
+                 deviceId: string, channel: int, controlId: int): boolean =>
+    settings.controlId === controlId
+    && (settings.channel === AnyChannel || settings.channel === channel)
+    && (settings.filterDeviceId === "" || settings.filterDeviceId === deviceId)
+
+const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean => matches({
+    controlId: box.controlId.getValue(),
+    channel: box.deviceChannel.getValue(),
+    filterDeviceId: box.filterDeviceId.getValue()
+}, deviceId, channel, controlId)
 
 export class MIDILearning implements Terminable {
     readonly #terminator = new Terminator()
@@ -53,6 +62,9 @@ export class MIDILearning implements Terminable {
     readonly #project: Project
     readonly #connections: SortedSet<Address, MIDIConnection>
     readonly #changes: Notifier<void>
+    readonly #globals = new Map<string, {key: string, deliver: Procedure<int>}>()
+    // the track chosen for a global mapping, kept until the tracks change
+    readonly #globalTracks = new Map<string, {tracks: string, unit: AudioUnitBoxAdapter}>()
 
     readonly mapMode: DefaultObservableValue<boolean>
     readonly mapTarget: MutableObservableOption<MIDIMappableField>
@@ -118,9 +130,12 @@ export class MIDILearning implements Terminable {
                 this.mapTarget.clear()
             })
         }
-        this.#connections.values()
-            .filter(({box}) => accepts(box, deviceId, channel, controlId))
-            .forEach(({deliver}) => deliver(value))
+        const own = this.#connections.values().filter(({box}) => accepts(box, deviceId, channel, controlId))
+        own.forEach(({deliver}) => deliver(value))
+        // a controller the project maps itself is not shared with the global mappings
+        if (own.length === 0 && !this.mapMode.getValue()) {
+            this.#deliverGlobal(deviceId, channel, controlId, value)
+        }
     }
 
     hasMidiConnection(address: Address): boolean {
@@ -196,8 +211,26 @@ export class MIDILearning implements Terminable {
     #registerMIDIControllerBox(box: MIDIControllerBox): {subscription: Subscription, deliver: Procedure<int>} {
         const address = box.parameter.targetAddress.unwrap("No parameter address")
         const adapter = this.#project.parameterFieldAdapters.get(address)
-        const {editing} = this.#project
         const registration = adapter.registerMidiControl()
+        const {deliver, cancel} = this.#createDelivery(adapter, () => ({
+            min: box.min.getValue(),
+            max: box.max.getValue(),
+            takeover: box.takeover.getValue(),
+            encoding: box.encoding.getValue()
+        }))
+        return {
+            subscription: {
+                terminate: () => {
+                    cancel()
+                    registration.terminate()
+                }
+            }, deliver
+        }
+    }
+
+    #createDelivery(adapter: AutomatableParameterFieldAdapter,
+                    settings: () => MIDIMappingTransform.Settings): {deliver: Procedure<int>, cancel: () => void} {
+        const {editing} = this.#project
         const state = new MIDIMappingState()
         let pendingValue: Nullable<unitValue> = null
         const update = (value: unitValue) => {
@@ -206,12 +239,7 @@ export class MIDILearning implements Terminable {
         }
         const deliver = (value: int) => {
             const current = pendingValue ?? adapter.getUnitValue()
-            MIDIMappingTransform.apply({
-                min: box.min.getValue(),
-                max: box.max.getValue(),
-                takeover: box.takeover.getValue(),
-                encoding: box.encoding.getValue()
-            }, state, value, current).ifSome(next => {
+            MIDIMappingTransform.apply(settings(), state, value, current).ifSome(next => {
                 if (isDefined(pendingValue)) {
                     pendingValue = next
                     return
@@ -219,21 +247,49 @@ export class MIDILearning implements Terminable {
                 update(next)
                 pendingValue = next
                 AnimationFrame.once(() => {
-                    if (isDefined(pendingValue)) {
-                        update(pendingValue)
-                        pendingValue = null
-                    }
+                    if (isDefined(pendingValue) && adapter.field.box.isAttached()) {update(pendingValue)}
+                    pendingValue = null
                 })
             })
         }
-        return {
-            subscription: {
-                terminate: () => {
-                    pendingValue = null
-                    registration.terminate()
+        return {deliver, cancel: () => pendingValue = null}
+    }
+
+    #deliverGlobal(deviceId: string, channel: int, controlId: int, value: int): void {
+        if (this.#optMIDIContollers.isEmpty()) {return}
+        const ranks: Record<GlobalMIDIMappings.Match, int> = {name: 0, wave: 1, position: 2}
+        const driven = new Set<string>()
+        GlobalMIDIMappings.list()
+            .filter(entry => matches(entry, deviceId, channel, controlId))
+            .flatMap(entry => this.#resolveGlobal(entry.slot)
+                .mapOr(resolved => [{entry, ...resolved}], []))
+            .sort((a, b) => ranks[a.match] - ranks[b.match])
+            .forEach(({entry, adapter}) => {
+                const target = adapter.address.toString()
+                // several mappings may end up on the same setting, the best matching one drives it
+                if (driven.has(target) || this.hasMidiConnection(adapter.address)) {return}
+                driven.add(target)
+                const id = GlobalMIDIMappings.idOf(entry.slot)
+                // a new delivery when another object is matched or the mapping was changed
+                const key = `${target} ${JSON.stringify(entry)}`
+                let delivery = this.#globals.get(id)
+                if (delivery?.key !== key) {
+                    delivery = {key, deliver: this.#createDelivery(adapter, () => entry).deliver}
+                    this.#globals.set(id, delivery)
                 }
-            }, deliver
-        }
+                delivery.deliver(value)
+            })
+    }
+
+    #resolveGlobal(slot: GlobalMIDIMappings.Slot): Option<GlobalMIDIMappings.Resolved> {
+        const tracks = GlobalMIDIMappings.unitsOfType(this.#project, slot.unit)
+            .map(unit => `${unit.address.toString()} ${unit.label}`).join("|")
+        const id = GlobalMIDIMappings.trackIdOf(slot)
+        const chosen = this.#globalTracks.get(id)
+        const resolved = GlobalMIDIMappings.resolve(this.#project, slot,
+            chosen?.tracks === tracks ? chosen.unit : undefined)
+        resolved.ifSome(({unit}) => this.#globalTracks.set(id, {tracks, unit}))
+        return resolved
     }
 
     #killAllConnections(): void {
