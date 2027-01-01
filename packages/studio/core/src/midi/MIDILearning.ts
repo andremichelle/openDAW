@@ -1,5 +1,4 @@
 import {
-    asDefined,
     asInstanceOf,
     DefaultObservableValue,
     Errors,
@@ -155,6 +154,7 @@ export class MIDILearning implements Terminable {
                 // several mappings may end up on the same setting, the best matching one drives it
                 const key = `${adapter.address.toString()} ${filterDeviceId} ${channel} ${controlId}`
                 if (taken.has(key) || this.hasMidiConnection(adapter.address)
+                    || GlobalMIDIMappings.isOff(this.#project, adapter.address)
                     || this.#connections.values()
                         .some(({box}) => accepts(box, filterDeviceId, channel, controlId))) {return false}
                 taken.add(key)
@@ -181,9 +181,38 @@ export class MIDILearning implements Terminable {
         return this.#findConnectionByParameterAddress(address).nonEmpty()
     }
 
+    /** Whether any mapping drives the setting, one of the project or a global one */
+    isMidiControlled(address: Address): boolean {
+        return this.hasMidiConnection(address)
+            || this.globalMappings().some(({adapter}) => adapter.address.equals(address))
+    }
+
+    /** Stops the setting from being controlled in this project, other projects keep the global mappings */
     forgetMidiConnection(address: Address) {
-        const connection = this.#findConnectionByParameterAddress(address).unwrap("No connection to forget")
-        this.#project.editing.modify(() => asDefined(connection).box.delete())
+        this.switchOffGlobal(address)
+        this.#findConnectionByParameterAddress(address)
+            .ifSome(({box}) => this.#project.editing.modify(() => box.delete()))
+    }
+
+    /** Does nothing if no global mapping would drive the setting */
+    switchOffGlobal(address: Address): void {
+        if (GlobalMIDIMappings.list().some(entry => this.#drives(entry, address))) {
+            GlobalMIDIMappings.setOff(this.#project, address, true)
+        }
+    }
+
+    isSwitchedOff(entry: GlobalMIDIMappings.Entry): boolean {
+        return this.#resolveGlobal(entry.slot)
+            .mapOr(({adapter}) => GlobalMIDIMappings.isOff(this.#project, adapter.address), false)
+    }
+
+    switchOn(entry: GlobalMIDIMappings.Entry): void {
+        this.#resolveGlobal(entry.slot)
+            .ifSome(({adapter}) => GlobalMIDIMappings.setOff(this.#project, adapter.address, false))
+    }
+
+    #drives(entry: GlobalMIDIMappings.Entry, address: Address): boolean {
+        return this.#resolveGlobal(entry.slot).mapOr(({adapter}) => adapter.address.equals(address), false)
     }
 
     async learnMIDIControls(field: MIDIMappableField) {

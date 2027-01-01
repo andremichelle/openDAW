@@ -2,6 +2,7 @@ import css from "./MIDIMappingPanel.sass?inline"
 import {
     Arrays,
     asDefined,
+    Color,
     DefaultObservableValue,
     Errors,
     int,
@@ -19,7 +20,7 @@ import {
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Files, Html} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
-import {Address, Float32Field, Int32Field, Vertex} from "@opendaw/lib-box"
+import {Address, Int32Field, Vertex} from "@opendaw/lib-box"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitBox, MIDIControllerBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-adapters"
@@ -59,6 +60,9 @@ const EncodingChoices: ReadonlyArray<Choice<MIDIEncoding>> = [
 ]
 
 const ValueStep = 0.01
+
+// marks what is shared by all projects
+const GlobalColor = new Color(174, 72, 48)
 
 // kept while the app is open, so reopening the panel does not collapse the list again
 let globalsExpanded = false
@@ -157,15 +161,14 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 .mapOr(input => input.name ?? deviceId, "Unavailable device")
         return `${name} / ${channel < 0 ? "All channels" : `Channel ${channel + 1}`}`
     }
-    const midiDeviceMenu = (box: MIDIControllerBox): MenuItem => MenuItem.root().setRuntimeChildrenProcedure(parent => {
+    const midiDeviceMenu = (current: () => { deviceId: string, channel: int },
+                            change: (deviceId: string, channel: int) => void): MenuItem =>
+        MenuItem.root().setRuntimeChildrenProcedure(parent => {
         const isCurrent = (deviceId: Option<string>): boolean =>
-            box.filterDeviceId.getValue() === deviceId.unwrapOrElse("")
-        const assign = (deviceId: Option<string>, channel: int) => editing.modify(() => {
-            box.filterDeviceId.setValue(deviceId.unwrapOrElse(""))
-            box.deviceChannel.setValue(channel)
-        })
+            current().deviceId === deviceId.unwrapOrElse("")
+        const assign = (deviceId: Option<string>, channel: int) => change(deviceId.unwrapOrElse(""), channel)
         const channelItem = (deviceId: Option<string>, channel: int, label: string) =>
-            MenuItem.default({label, checked: isCurrent(deviceId) && box.deviceChannel.getValue() === channel})
+            MenuItem.default({label, checked: isCurrent(deviceId) && current().channel === channel})
                 .setTriggerProcedure(() => assign(deviceId, channel))
         const deviceItem = (label: string, deviceId: Option<string>, separatorBefore: boolean) =>
             MenuItem.default({label, checked: isCurrent(deviceId), separatorBefore})
@@ -186,14 +189,18 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         takeover: box.takeover.getValue(),
         encoding: box.encoding.getValue()
     })
-    // saves a copy of the mapping for all projects, the trash can removes that copy again
-    const globalCell = (box: MIDIControllerBox, parameter: Row["parameter"]): HTMLElement => {
+    // the global copies equal to the project's mapping
+    const globalCopies = (box: MIDIControllerBox, parameter: Row["parameter"]) => {
         const target = parameter.flatMap(adapter => GlobalMIDIMappings.slotOf(project, adapter)
             .map(slot => ({slot, parameter: adapter.name})))
         const settings = globalSettings(box)
         const keys = Object.keys(settings) as ReadonlyArray<keyof typeof settings>
         const saved = target.mapOr(({slot}) => GlobalMIDIMappings.entriesOf(project, slot)
             .filter(entry => keys.every(key => entry[key] === settings[key])), [])
+        return {target, saved}
+    }
+    // saves a copy of the mapping for all projects, the trash can removes that copy again
+    const globalCell = (box: MIDIControllerBox, {target, saved}: ReturnType<typeof globalCopies>): HTMLElement => {
         const active = saved.length > 0
         const tooltip = target.isEmpty() ? "Sends, drum pads and layers cannot be global yet"
             : active ? "Used in all projects. Click to keep it in this project only." : "Use in all projects"
@@ -202,7 +209,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 <Button lifecycle={rowsLifecycle}
                         appearance={{
                             framed: true, tooltip, cursor: "pointer",
-                            color: active ? Colors.green : Colors.gray
+                            color: active ? GlobalColor : Colors.gray
                         }}
                         disabled={new DefaultObservableValue<boolean>(target.isEmpty())}
                         onClick={() => target.ifSome(found => {
@@ -217,7 +224,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 <Button lifecycle={rowsLifecycle}
                         className="delete"
                         appearance={{
-                            tooltip: "Remove from all projects", cursor: "pointer", color: Colors.dark
+                            tooltip: "Remove from all projects", cursor: "pointer", color: active ? GlobalColor : Colors.dark
                         }}
                         disabled={new DefaultObservableValue<boolean>(!active)}
                         onClick={() => saved.forEach(entry => GlobalMIDIMappings.remove(entry.slot))}>
@@ -262,8 +269,15 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 <span>{entry.channel < 0 ? "All channels" : `Channel ${entry.channel + 1}`}</span>
                 <span>{globalPosition(entry.slot)}</span>
                 <span>{entry.parameter}</span>
+                {midiLearning.isSwitchedOff(entry)
+                    ? <Button lifecycle={globalsLifecycle}
+                              appearance={{framed: true, tooltip: "Use in this project again", cursor: "pointer"}}
+                              onClick={() => midiLearning.switchOn(entry)}>
+                        <span>Off here: switch on</span>
+                    </Button>
+                    : <span/>}
                 <Button lifecycle={globalsLifecycle}
-                        appearance={{tooltip: "Delete global mapping", cursor: "pointer", color: Colors.dark}}
+                        appearance={{tooltip: "Delete global mapping", cursor: "pointer", color: GlobalColor}}
                         onClick={() => GlobalMIDIMappings.remove(entry.slot)}>
                     <Icon symbol={IconSymbol.Delete}/>
                 </Button>
@@ -295,50 +309,6 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             cc: entry.controlId,
             ...describe(Option.wrap<Vertex>(adapter.field), Option.wrap(adapter))
         }))
-    // read only, it is changed by mapping the setting in a project and saving it again
-    const globalRow = (entry: GlobalMIDIMappings.Entry, row: Row): HTMLElement => {
-        const {unit, parameter} = row
-        const locate = () => unit.ifSome(adapter => userEditingManager.audioUnit.edit(adapter.box.editing))
-        const mapper = valueMapper(parameter)
-        const valueText = (value: number): string => {
-            const {value: text, unit} = mapper.x(value)
-            return `${text} ${unit}`.trim()
-        }
-        return (
-            <div className="row">
-                <span/>
-                <span className="fixed">{row.midiDevice}</span>
-                <span className="cc">{String(row.cc)}</span>
-                <span className="link" onInit={element =>
-                    rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.track}</span>
-                <span className="link" onInit={element =>
-                    rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.device}</span>
-                <span className="parameter">{row.parameterName}</span>
-                <span>{valueText(entry.min)}</span>
-                <span>{valueText(entry.max)}</span>
-                <span className="fixed">{labelOf(TakeoverChoices, entry.takeover)}</span>
-                <span className="fixed">{labelOf(EncodingChoices, entry.encoding)}</span>
-                <div className="global-cell">
-                    <Button lifecycle={rowsLifecycle}
-                            appearance={{
-                                framed: true, tooltip: "Used in all projects. Click to keep it in this project only.",
-                                cursor: "pointer", color: Colors.green
-                            }}
-                            onClick={() => parameter.ifSome(adapter =>
-                                midiLearning.keepInProjectOnly(entry, adapter.field))}>
-                        <span>Global</span>
-                    </Button>
-                    <Button lifecycle={rowsLifecycle}
-                            className="delete"
-                            appearance={{tooltip: "Remove from all projects", cursor: "pointer", color: Colors.dark}}
-                            onClick={() => GlobalMIDIMappings.remove(entry.slot)}>
-                        <Icon symbol={IconSymbol.Delete}/>
-                    </Button>
-                </div>
-                <span/>
-            </div>
-        )
-    }
     const sortKey = (row: Row, column: SortColumn): string => {
         switch (column) {
             case "midi-device":
@@ -366,7 +336,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             .some(text => text.toLowerCase().includes(query))
     }
     const wholeValueGuard = (parameter: Option<AutomatableParameterFieldAdapter>,
-                             field: Float32Field): Optional<ValueGuard<number>> =>
+                             field: { getValue: () => number }): Optional<ValueGuard<number>> =>
         parameter.mapOr<Optional<ValueGuard<number>>>(({valueMapping}) => valueMapping.floating() ? undefined : {
             guard: (unit: number): number => {
                 const current = valueMapping.y(field.getValue())
@@ -394,10 +364,13 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 }
             })
         })
-    const choiceMenu = <T extends int>(choices: ReadonlyArray<Choice<T>>, field: Int32Field) =>
+    const choiceMenu = <T extends int>(choices: ReadonlyArray<Choice<T>>,
+                                       current: () => int, change: (value: T) => void) =>
         MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(...choices.map(([value, label]) =>
-            MenuItem.default({label, checked: field.getValue() === value})
-                .setTriggerProcedure(() => editing.modify(() => field.setValue(value))))))
+            MenuItem.default({label, checked: current() === value})
+                .setTriggerProcedure(() => change(value)))))
+    const fieldChoiceMenu = <T extends int>(choices: ReadonlyArray<Choice<T>>, field: Int32Field) =>
+        choiceMenu(choices, () => field.getValue(), value => editing.modify(() => field.setValue(value)))
     const dropdown = (root: MenuItem, text: HTMLElement, centered: boolean = false): HTMLElement => (
         <div className={Html.buildClassList("dropdown", centered && "centered")}>
             <MenuButton root={root} appearance={{framed: true, color: Colors.gray, activeColor: Colors.bright}}>
@@ -405,6 +378,80 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             </MenuButton>
         </div>
     )
+    // there is nothing stored in the project, so this edits the global mapping itself
+    const globalRow = (entry: GlobalMIDIMappings.Entry, row: Row): HTMLElement => {
+        const {unit, parameter} = row
+        const locate = () => unit.ifSome(adapter => userEditingManager.audioUnit.edit(adapter.box.editing))
+        const change = (changes: Partial<GlobalMIDIMappings.Entry>) => GlobalMIDIMappings.put({...entry, ...changes})
+        const min = new DefaultObservableValue<number>(entry.min)
+        const max = new DefaultObservableValue<number>(entry.max)
+        rowsLifecycle.ownAll(
+            min.subscribe(owner => change({min: owner.getValue()})),
+            max.subscribe(owner => change({max: owner.getValue()}))
+        )
+        const takeoverCell: HTMLElement = dropdown(choiceMenu(TakeoverChoices, () => entry.takeover,
+            takeover => change({takeover})), <span>{labelOf(TakeoverChoices, entry.takeover)}</span>, true)
+        takeoverCell.classList.toggle("disabled", entry.encoding !== MIDIEncoding.Absolute)
+        return (
+            <div className="row">
+                <span/>
+                {dropdown(midiDeviceMenu(() => ({deviceId: entry.filterDeviceId, channel: entry.channel}),
+                        (filterDeviceId, channel) => change({filterDeviceId, channel})),
+                    <span>{row.midiDevice}</span>)}
+                <span className="cc">{String(row.cc)}</span>
+                <span className="link" onInit={element =>
+                    rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.track}</span>
+                <span className="link" onInit={element =>
+                    rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.device}</span>
+                <span className="parameter">{row.parameterName}</span>
+                <NumberInput lifecycle={rowsLifecycle}
+                             className="value"
+                             model={min}
+                             mapper={valueMapper(parameter)}
+                             guard={wholeValueGuard(parameter, min)}
+                             maxChars={6}
+                             step={ValueStep}
+                             decimal={true}/>
+                <NumberInput lifecycle={rowsLifecycle}
+                             className="value"
+                             model={max}
+                             mapper={valueMapper(parameter)}
+                             guard={wholeValueGuard(parameter, max)}
+                             maxChars={6}
+                             step={ValueStep}
+                             decimal={true}/>
+                {takeoverCell}
+                {dropdown(choiceMenu(EncodingChoices, () => entry.encoding, encoding => change({encoding})),
+                    <span>{labelOf(EncodingChoices, entry.encoding)}</span>)}
+                <div className="global-cell">
+                    <Button lifecycle={rowsLifecycle}
+                            appearance={{
+                                framed: true, tooltip: "Used in all projects. Click to keep it in this project only.",
+                                cursor: "pointer", color: GlobalColor
+                            }}
+                            onClick={() => parameter.ifSome(adapter =>
+                                midiLearning.keepInProjectOnly(entry, adapter.field))}>
+                        <span>Global</span>
+                    </Button>
+                    <Button lifecycle={rowsLifecycle}
+                            className="delete"
+                            appearance={{tooltip: "Remove from all projects", cursor: "pointer", color: GlobalColor}}
+                            onClick={() => GlobalMIDIMappings.remove(entry.slot)}>
+                        <Icon symbol={IconSymbol.Delete}/>
+                    </Button>
+                </div>
+                <Button lifecycle={rowsLifecycle}
+                        className="delete"
+                        appearance={{
+                            tooltip: "Switch off in this project", cursor: "pointer", color: Colors.dark
+                        }}
+                        onClick={() => parameter.ifSome(adapter =>
+                            midiLearning.forgetMidiConnection(adapter.address))}>
+                    <Icon symbol={IconSymbol.Delete}/>
+                </Button>
+            </div>
+        )
+    }
     const render = () => {
         rowsLifecycle.terminate()
         Html.empty(body)
@@ -433,9 +480,18 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             const box = asDefined(row.box)
             const locate = () => unit.ifSome(adapter => userEditingManager.audioUnit.edit(adapter.box.editing))
             const selected = new DefaultObservableValue<boolean>(selection.hasKey(box.address))
+            const copies = globalCopies(box, parameter)
+            // a mapping that is global stays global while it is edited
+            const follow = () => {
+                if (copies.saved.length > 0) {
+                    copies.target.ifSome(target =>
+                        GlobalMIDIMappings.save(project, {...target, ...globalSettings(box)}))
+                }
+                renderRequest.request()
+            }
             const takeoverLabel: HTMLElement = <span/>
             const encodingLabel: HTMLElement = <span/>
-            const takeoverCell: HTMLElement = dropdown(choiceMenu(TakeoverChoices, box.takeover), takeoverLabel, true)
+            const takeoverCell: HTMLElement = dropdown(fieldChoiceMenu(TakeoverChoices, box.takeover), takeoverLabel, true)
             rowsLifecycle.ownAll(
                 selected.subscribe(owner => {
                     if (owner.getValue()) {selection.add(box)} else {selection.removeByKeyIfExist(box.address)}
@@ -447,14 +503,9 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                     encodingLabel.textContent = labelOf(EncodingChoices, owner.getValue())
                     takeoverCell.classList.toggle("disabled", owner.getValue() !== MIDIEncoding.Absolute)
                 }),
-                box.controlId.subscribe(() => renderRequest.request()),
-                box.deviceChannel.subscribe(() => renderRequest.request()),
-                box.filterDeviceId.subscribe(() => renderRequest.request()),
-                // an edited mapping no longer equals its global copy
-                box.min.subscribe(() => renderRequest.request()),
-                box.max.subscribe(() => renderRequest.request()),
-                box.takeover.subscribe(() => renderRequest.request()),
-                box.encoding.subscribe(() => renderRequest.request())
+                ...[box.controlId, box.deviceChannel, box.filterDeviceId,
+                    box.min, box.max, box.takeover, box.encoding]
+                    .map((field: { subscribe: (observer: () => void) => Terminable }) => field.subscribe(follow))
             )
             body.append(
                 <div className="row">
@@ -462,7 +513,12 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                               appearance={{framed: true, color: Colors.black, cursor: "pointer"}}>
                         <Icon symbol={IconSymbol.Checkbox}/>
                     </Checkbox>
-                    {dropdown(midiDeviceMenu(box), <span>{row.midiDevice}</span>)}
+                    {dropdown(midiDeviceMenu(
+                        () => ({deviceId: box.filterDeviceId.getValue(), channel: box.deviceChannel.getValue()}),
+                        (deviceId, channel) => editing.modify(() => {
+                            box.filterDeviceId.setValue(deviceId)
+                            box.deviceChannel.setValue(channel)
+                        })), <span>{row.midiDevice}</span>)}
                     <span className="cc">{String(row.cc)}</span>
                     <span className="link" onInit={element =>
                         rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.track}</span>
@@ -486,12 +542,15 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                                  step={ValueStep}
                                  decimal={true}/>
                     {takeoverCell}
-                    {dropdown(choiceMenu(EncodingChoices, box.encoding), encodingLabel)}
-                    {globalCell(box, parameter)}
+                    {dropdown(fieldChoiceMenu(EncodingChoices, box.encoding), encodingLabel)}
+                    {globalCell(box, copies)}
                     <Button lifecycle={rowsLifecycle}
                             className="delete"
                             appearance={{tooltip: "Delete from this project", cursor: "pointer", color: Colors.dark}}
-                            onClick={() => editing.modify(() => box.delete())}>
+                            onClick={() => {
+                                box.parameter.targetAddress.ifSome(address => midiLearning.switchOffGlobal(address))
+                                editing.modify(() => box.delete())
+                            }}>
                         <Icon symbol={IconSymbol.Delete}/>
                     </Button>
                 </div>)
@@ -562,6 +621,8 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                         onClick={() => {
                             const boxes = [...selection.values()]
                             selection.clear()
+                            boxes.forEach(box => box.parameter.targetAddress
+                                .ifSome(address => midiLearning.switchOffGlobal(address)))
                             editing.modify(() => boxes.forEach(box => box.delete()))
                         }}>
                     <Icon symbol={IconSymbol.Delete}/><span>Delete selected</span>

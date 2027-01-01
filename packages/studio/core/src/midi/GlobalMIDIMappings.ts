@@ -1,4 +1,4 @@
-import {int, isDefined, Notifier, Observer, Option, Subscription, tryCatch, unitValue} from "@opendaw/lib-std"
+import {int, isDefined, Notifier, Observer, Option, Subscription, tryCatch, unitValue, UUID} from "@opendaw/lib-std"
 import {Address, Box} from "@opendaw/lib-box"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {CubedDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
@@ -48,6 +48,8 @@ export namespace GlobalMIDIMappings {
     }
 
     const StorageKey = "opendaw.global-midi-mappings"
+    // the settings a project has switched the global mappings off for
+    const OffStorageKey = "opendaw.global-midi-mappings.off"
     const notifier = new Notifier<void>()
     let cache: Option<{text: string, entries: ReadonlyArray<Entry>}> = Option.None
 
@@ -94,10 +96,34 @@ export namespace GlobalMIDIMappings {
             && (entry.slot.position === slot.position || (slot.name !== "" && !shared)))
     }
 
+    const projectId = (project: Project): string => UUID.toString(project.rootBox.address.uuid)
+
+    const readOff = (): Record<string, ReadonlyArray<string>> => {
+        const {status, value} = tryCatch((): unknown =>
+            JSON.parse(globalThis.localStorage?.getItem(OffStorageKey) ?? "{}"))
+        return status === "success" && typeof value === "object" && value !== null
+            ? value as Record<string, ReadonlyArray<string>> : {}
+    }
+
+    export const isOff = (project: Project, address: Address): boolean =>
+        readOff()[projectId(project)]?.includes(address.toString()) === true
+
+    /** Switches the global mappings of one setting off or on again, for this project only */
+    export const setOff = (project: Project, address: Address, off: boolean): void => {
+        if (isOff(project, address) === off) {return}
+        const all = readOff()
+        const id = projectId(project)
+        const others = (all[id] ?? []).filter(other => other !== address.toString())
+        globalThis.localStorage.setItem(OffStorageKey,
+            JSON.stringify({...all, [id]: off ? [...others, address.toString()] : others}))
+        notifier.notify()
+    }
+
     /** Replaces the global mappings of the same setting in this project */
     export const save = (project: Project, entry: Entry): void => {
         const replaced = entriesOf(project, entry.slot)
         store([...list().filter(other => !replaced.includes(other)), entry])
+        resolve(project, entry.slot).ifSome(({adapter}) => setOff(project, adapter.address, false))
     }
 
     /** Replaces any global mapping of the same target */

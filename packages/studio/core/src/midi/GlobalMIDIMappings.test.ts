@@ -203,6 +203,22 @@ describe("GlobalMIDIMappings", () => {
         expect(project.midiLearning.controllerBoxes().map(box => box.controlId.getValue())).toEqual([7])
     })
 
+    it("switches a forgotten setting off in this project only", async () => {
+        const project = await createProject()
+        const {GlobalMIDIMappings} = await putOutputVolume(project)
+        const {address} = project.primaryAudioUnitBox.volume
+        project.midiLearning.forgetMidiConnection(address)
+        expect(project.midiLearning.isMidiControlled(address)).toBe(false)
+        const before = project.primaryAudioUnitBox.volume.getValue()
+        turn(project)
+        expect(project.primaryAudioUnitBox.volume.getValue()).toBe(before)
+        expect(GlobalMIDIMappings.list().length).toBe(1)
+        const other = await createProject()
+        expect(other.midiLearning.isMidiControlled(other.primaryAudioUnitBox.volume.address)).toBe(true)
+        project.midiLearning.switchOn(GlobalMIDIMappings.list()[0])
+        expect(project.midiLearning.isMidiControlled(address)).toBe(true)
+    })
+
     it("forgets a removed mapping", async () => {
         const project = await createProject()
         const {GlobalMIDIMappings, slot} = await putOutputVolume(project)
