@@ -1,4 +1,4 @@
-import {Exec, isDefined, Notifier, Option, Optional, RuntimeNotifier, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
+import {Exec, isDefined, MutableObservableOption, Notifier, Option, Optional, RuntimeNotifier, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
 import {deferNextFrame} from "@opendaw/lib-dom"
 import {Runtime} from "@opendaw/lib-runtime"
 import {DeviceSchemaBox, Propagation, Update} from "@opendaw/lib-box"
@@ -28,6 +28,7 @@ export namespace PluginPresetChoice {
     // a saved preset is read first, the clicks meanwhile wait for it
     const queues: WeakMap<DeviceSchemaBox, Promise<void>> = new WeakMap()
     const notifier: Notifier<DeviceSchemaBox> = new Notifier()
+    const broughtPresets: WeakMap<DeviceSchemaBox, MutableObservableOption<PluginPreset>> = new WeakMap()
 
     const fileOf = (box: DeviceSchemaBox): Optional<PluginPresetFile> => PluginPresetFiles.of(box.name).unwrapOrUndefined()
 
@@ -37,6 +38,7 @@ export namespace PluginPresetChoice {
     // the device has just been given this preset, or was saved as it
     export const choose = (box: DeviceSchemaBox, entry: Identity): void => {
         choices.put(box, {type: "saved", entry})
+        broughtPresets.get(box)?.clear()
         notifier.notify(box)
     }
 
@@ -48,6 +50,7 @@ export namespace PluginPresetChoice {
             RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
         } else {
             choices.put(box, {type: "brought", preset})
+            broughtPresets.get(box)?.clear()
             presets.clearCursor(adapter)
             notifier.notify(box)
         }
@@ -81,6 +84,26 @@ export namespace PluginPresetChoice {
         if (index === -1) {return brought(undefined)}
         const current: Current = {index, name: saved[index].name, changed}
         return changed ? brought(undefined).match({none: () => Option.wrap(current), some: other => Option.wrap(other)}) : Option.wrap(current)
+    }
+
+    // the preset of the plugin's own the device has, also when a value was changed since. Cheap enough for every frame
+    export const broughtOf = (box: DeviceSchemaBox): Option<PluginPreset> => {
+        const known = broughtPresets.get(box) ?? watchBrought(box)
+        if (known.isEmpty()) {findBrought(box).ifSome(preset => known.wrap(preset))}
+        return known
+    }
+
+    const findBrought = (box: DeviceSchemaBox): Option<PluginPreset> => PluginPresetFiles.of(box.name).flatMap(file => {
+        const choice = choices.nearest(box)?.state
+        return PluginPresets.current(box, file, choice?.type === "brought" ? choice.preset : undefined).map(({preset}) => preset)
+    })
+
+    // until the project is closed
+    const watchBrought = (box: DeviceSchemaBox): MutableObservableOption<PluginPreset> => {
+        const option = new MutableObservableOption<PluginPreset>()
+        box.graph.subscribeToAllUpdates({onUpdate: () => option.clear()})
+        broughtPresets.set(box, option)
+        return option
     }
 
     // after (1) or before (-1) the current one in the order of the menu, none at the ends

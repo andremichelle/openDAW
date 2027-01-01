@@ -41,7 +41,8 @@ export type TutorialAction =
     | { readonly type: "choose-menu", readonly device: string, readonly field: string, readonly value: int, readonly menu: string, readonly choice: string }
     | { readonly type: "rename", readonly instrument: string, readonly name: string }
     | { readonly type: "listen" }
-    // in the window of a plugin, "hint" says where. The plugin has to save the name of its sound.
+    // in the window of a WebCLAP, "hint" says where. The plugin has to save the name of its sound.
+    // For an odPlug it is the name of a preset, the studio says itself where to find it.
     | { readonly type: "choose-sound", readonly device: string, readonly sound: string, readonly hint: string }
 
 export type TutorialActionOf<TYPE extends TutorialAction["type"]> = Extract<TutorialAction, { readonly type: TYPE }>

@@ -13,6 +13,7 @@ import {getColorFor} from "@/ui/devices/DeviceEditor"
 import {DevicePresetMenu} from "@/ui/devices/DevicePresetMenu"
 import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "PluginWindowPresets")
 
@@ -31,18 +32,22 @@ export const PluginWindowPresets = ({lifecycle, service, adapter, box}: Construc
     const color = getColorFor(type)
     const deviceKey = PluginDeviceKey.ofBox(box).mapOr<string>(key => key, "")
     const name: HTMLElement = <span/>
+    const menuButton: HTMLElement = (
+        <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
+            DevicePresetMenu.populate(parent, {service, adapter, category: type, deviceKey, color}))}
+                    appearance={{color, tooltip: "Load preset"}}>
+            <Icon symbol={IconSymbol.Folder}/>
+        </MenuButton>
+    )
     const element: HTMLElement = (
         <div className={className}>
             {name}
             <PluginPresetSteps lifecycle={lifecycle} project={project} presets={presets} adapter={adapter} box={box}/>
-            <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
-                DevicePresetMenu.populate(parent, {service, adapter, category: type, deviceKey, color}))}
-                        appearance={{color, tooltip: "Load preset"}}>
-                <Icon symbol={IconSymbol.Folder}/>
-            </MenuButton>
+            {menuButton}
         </div>
     )
     element.style.color = color.toString()
+    TutorialTargets.offerWindowPresetMenu(lifecycle, box.address, menuButton)
     lifecycle.ownAll(
         Events.subscribe(element, "pointerdown", event => event.stopPropagation()),
         PluginPresetChoice.catchupAndSubscribe(choice, () => {

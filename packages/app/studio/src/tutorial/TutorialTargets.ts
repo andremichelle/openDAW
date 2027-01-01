@@ -91,6 +91,8 @@ export namespace TutorialTargets {
     const samples = new Map<string, HTMLElement>()
     const controls = new Map<string, HTMLElement>()
     const devices = new Map<string, DeviceTarget>()
+    const presetMenus = new Map<string, HTMLElement>()
+    const windowPresetMenus = new Map<string, HTMLElement>()
 
     export const offerControl = (lifecycle: Lifecycle, parameter: Address, element: HTMLElement): void =>
         register(lifecycle, controls, parameter.toString(), element)
@@ -108,6 +110,17 @@ export namespace TutorialTargets {
         register(lifecycle, devices, device.toString(), target)
 
     export const deviceOf = (device: Address): Option<DeviceTarget> => Option.wrap(devices.get(device.toString()))
+
+    export const offerPresetMenu = (lifecycle: Lifecycle, device: Address, element: HTMLElement): void =>
+        register(lifecycle, presetMenus, device.toString(), element)
+
+    export const presetMenuOf = (device: Address): Option<HTMLElement> => Option.wrap(presetMenus.get(device.toString()))
+
+    // in the title bar of the plugin's window, while that is open
+    export const offerWindowPresetMenu = (lifecycle: Lifecycle, device: Address, element: HTMLElement): void =>
+        register(lifecycle, windowPresetMenus, device.toString(), element)
+
+    export const windowPresetMenuOf = (device: Address): Option<HTMLElement> => Option.wrap(windowPresetMenus.get(device.toString()))
 
     const register = <T>(lifecycle: Lifecycle, map: Map<string, T>, key: string, target: T): void => {
         map.set(key, target)

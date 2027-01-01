@@ -93,6 +93,7 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
 1. The device has "Open UI", the sound is chosen in the plugin's own window. The card has to stand beside that window.
 2. Helm: click the name at the top ("Init" for a new one). "PAD" is in the middle column and needs scrolling.
 3. Helm saves the name of the sound in its state, so the studio can check it. A plugin that does not save a name cannot be checked.
+4. An odPlug (Helm is one now) has its sounds in the preset menu: the folder in the device header and in the title bar of its window. The studio writes that hint itself and finds the group, `sound` is the name of the preset and `hint` only serves a WebCLAP. Do not write "Open UI" or "close the window" in the text of a step. (`tutorial/TutorialStages.ts`)
 
 ## Scripts and presets in the Device Browser
 1. A script from the community is found by its name like a device, its controls are named as in the script.

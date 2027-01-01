@@ -1,5 +1,5 @@
 import {asInstanceOf, int, isDefined, isInstanceOf, Option, panic, StringResult, UUID} from "@opendaw/lib-std"
-import {Box, Field, Int32Field, SchemaBox} from "@opendaw/lib-box"
+import {Box, DeviceSchemaBox, Field, Int32Field, SchemaBox} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {
     AudioRegionBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox,
@@ -10,6 +10,7 @@ import {
     PluginCatalogue, PluginManifest, SignatureTrackAdapter, TrackType
 } from "@opendaw/studio-adapters"
 import {EffectFactories, Project, WclapBoxes} from "@opendaw/studio-core"
+import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {TutorialActionOf, TutorialEffectAction, TutorialInstrumentAction, TutorialNote} from "./Tutorial"
 
 export type NoteIssue =
@@ -83,9 +84,12 @@ export namespace TutorialChecks {
         return found
     }
 
-    // a plugin saves the name between other data, "Strings 1" is not "Strings 10"
-    export const hasSound = (box: Box, name: string): boolean =>
-        WclapBoxes.is(box) && textsOf(box.pluginState.getValue()).has(name)
+    // a WebCLAP saves the name between other data, "Strings 1" is not "Strings 10"
+    export const hasSound = (box: Box, name: string): boolean => WclapBoxes.is(box)
+        ? textsOf(box.pluginState.getValue()).has(name)
+        : isOdplug(box) && PluginPresetChoice.broughtOf(box).mapOr(preset => preset.name === name, false)
+
+    export const isOdplug = (box: Box): box is DeviceSchemaBox => box instanceof DeviceSchemaBox && odplugOf(box).nonEmpty()
 
     // none when a script no longer brings the parameter
     export const findParameter = (project: Project, device: Box, path: string): Option<AutomatableParameterFieldAdapter> => {
@@ -237,7 +241,7 @@ export namespace TutorialChecks {
     const isInstrumentBox = (box: Box): box is InstrumentBox =>
         isDefined(InstrumentFactories.keyOfBox(box)) || odplugOf(box).nonEmpty()
 
-    // an instrument installed from an .odplug
+    // a device installed from an .odplug
     const odplugOf = (box: Box): Option<PluginManifest> =>
         Option.wrap(PluginCatalogue.byBoxType(box.name).unwrapOrUndefined())
 

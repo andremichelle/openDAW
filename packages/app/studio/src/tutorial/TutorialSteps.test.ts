@@ -493,12 +493,12 @@ describe("TutorialSteps", () => {
         expect(state.strayInstrument().nonEmpty()).toBe(true)
     })
 
-    it("takes the odPlug that replaced the plugin, and no other one", async () => {
+    const loadOdplugs = async () => {
         const {PluginCatalogue, PluginManifests} = await import("@opendaw/studio-adapters")
         const {SchemaRegistry} = await import("@opendaw/lib-box")
         const {PluginFactories} = await import("@opendaw/studio-core")
         const template = readFileSync(path.resolve(__dirname, "../../../../studio/plugin-kit/template/schema.json"), "utf8")
-        const add = (id: string, name: string) => {
+        return (id: string, name: string) => {
             const [schema] = JSON.parse(template.replaceAll("__ID__", id).replaceAll("__KEY__", "Piano"))
             const {"2": _index, ...fields} = schema.class.fields
             schema.class.fields = {...fields, "1": {...fields["1"], pointerType: "InstrumentHost"}, "2": {type: "string", name: "label"},
@@ -513,6 +513,10 @@ describe("TutorialSteps", () => {
             PluginCatalogue.add(manifest, source)
             return PluginFactories.instrument(manifest)
         }
+    }
+
+    it("takes the odPlug that replaced the plugin, and no other one", async () => {
+        const add = await loadOdplugs()
         const {project: {editing, api}, state, open, performUntil} = context.current
         performUntil("add-plugin")
         editing.modify(() => api.createAnyInstrument(add("acme.other", "Other")))
@@ -520,6 +524,49 @@ describe("TutorialSteps", () => {
         expect(state.strayInstrument().nonEmpty()).toBe(true)
         editing.modify(() => api.createAnyInstrument(add("opendaw.coopiano", "Coopiano")))
         expect(open()?.type).not.toBe("add-plugin")
+    })
+
+    it("takes the preset of the odPlug that replaced the plugin for its sound", async () => {
+        const add = await loadOdplugs()
+        const {PluginPresets} = await import("@opendaw/studio-adapters")
+        const {DeviceSchemaBox} = await import("@opendaw/lib-box")
+        const {PluginPresetFiles} = await import("@opendaw/studio-core")
+        const {PluginPresetChoice} = await import("@/ui/plugins/PluginPresetChoice")
+        const pad: TutorialAction = {type: "add-plugin", plugin: "org.acme.pad", name: "Pad", as: "pad"}
+        const strings: TutorialAction = {type: "choose-sound", device: "pad", sound: "Strings 1", hint: "Click \"Open UI\"."}
+        const volume: TutorialAction = {type: "set-volume", track: "pad", value: -6}
+        const {project, state, open, perform} = setup(modules, [pad, strings, volume])
+        const {editing, api} = project
+        editing.modify(() => api.createAnyInstrument(add("opendaw.pad", "Pad")))
+        expect(open()).toBe(strings)
+        const box = asInstanceOf(state.device("pad"), DeviceSchemaBox)
+        const parameter = Array.from(PluginPresets.valuesOf(box)).find(([, value]) => typeof value === "number")?.[0] ?? ""
+        // "Twin" sounds the same as "Strings 1"
+        const file = PluginPresets.parse({presets: [
+            {name: "Strings 10", values: {[parameter]: 0.1}}, {name: "Twin", values: {[parameter]: 0.2}},
+            {name: "Strings 1", group: "Pad", values: {[parameter]: 0.2}}]})
+        const presetFile = vi.spyOn(PluginPresetFiles, "of").mockReturnValue(Option.None)
+        expect(open()).toBe(strings)
+        presetFile.mockReturnValue(Option.wrap(file))
+        const construct = {
+            project, adapter: {type: "instrument", box}, box,
+            presets: {beforePreset: () => PluginPresetChoice.begin(box), clearCursor: () => {}}
+        } as unknown as PluginPresetChoice.Construct
+        const choose = (index: number) => PluginPresetChoice.apply(construct, file, file.presets[index])
+        expect(open()).toBe(strings)
+        choose(0)
+        expect(open()).toBe(strings)
+        choose(1)
+        expect(open()).toBe(strings)
+        choose(2)
+        expect(open()).toBe(volume)
+        editing.modify(() => modules.TutorialChecks.parameterOf(project, box, parameter).setValue(0.3))
+        expect(open()).toBe(volume)
+        perform(volume)
+        expect(open()).toBeUndefined()
+        choose(0)
+        expect(open()).toBe(strings)
+        presetFile.mockRestore()
     })
 
     it("follows a sample dropped on the wrong bar, and does not call its track a stray", () => {

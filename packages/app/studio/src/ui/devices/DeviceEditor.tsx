@@ -184,6 +184,7 @@ export const DeviceEditor =
                         )
                         const apply = () => {button.disabled = !availability.getValue() && PluginPresetFiles.of(box.name).isEmpty()}
                         apply()
+                        TutorialTargets.offerPresetMenu(lifecycle, box.address, button)
                         lifecycle.ownAll(availability.subscribe(apply), PluginLoader.subscribe(apply))
                         return button
                     })()}

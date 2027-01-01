@@ -3,7 +3,7 @@ import {Browser} from "@opendaw/lib-dom"
 import {MidiKeys, ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBox, ChordEventBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {AutomatableParameterFieldAdapter, ChordEventBoxAdapter, InstrumentFactories} from "@opendaw/studio-adapters"
-import {EffectFactories} from "@opendaw/studio-core"
+import {EffectFactories, PluginPresetFiles} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {WclapWindows} from "@/service/WclapWindows"
 import {intersectRect, Rect, TourPlacement} from "@/ui/tour/TourPlacement"
@@ -188,12 +188,32 @@ export class TutorialStages {
         }), () => stage)
     }
 
-    #chooseSound({device: name, hint}: TutorialActionOf<"choose-sound">): TutorialStage {
+    #chooseSound({device: name, sound, hint}: TutorialActionOf<"choose-sound">): TutorialStage {
         const device = this.#state.device(name)
+        if (TutorialChecks.isOdplug(device)) {return this.#choosePreset(device, this.#state.unitOf(name), sound)}
         const stage = this.#onDevices(this.#state.unitOf(name), panel => this.#inPanel(device, panel,
             TutorialTargets.deviceOf(device.address).flatMap(({header}) => Option.wrap(header.parentElement)),
             hint), device)
         return WclapWindows.isOpen(UUID.toString(device.address.uuid)) ? this.#withoutFrame(stage) : stage
+    }
+
+    #choosePreset(device: TutorialDevice, unit: AudioUnitBox, name: string): TutorialStage {
+        return this.#onDevices(unit, panel => PluginPresetFiles.of(device.name).match({
+            none: () => this.#inPanel(device, panel, Option.None, "One moment, the device is loading."),
+            some: ({presets}) => {
+                const preset = presets.find(preset => preset.name === name)
+                if (!isDefined(preset)) {
+                    return this.#inPanel(device, panel, Option.None,
+                        `"${device.label.getValue()}" has no preset "${name}" any more, so the tutorial cannot go on. Click "Quit", the project stays open.`)
+                }
+                const path = isDefined(preset.group) ? `"${preset.group}", then "${name}"` : `"${name}"`
+                const hint = `Click the folder in the orange frame and choose ${path}.`
+                return TutorialTargets.windowPresetMenuOf(device.address).match({
+                    none: () => this.#inPanel(device, panel, TutorialTargets.presetMenuOf(device.address), hint),
+                    some: element => this.#at(hint, element, "below")
+                })
+            }
+        }), device)
     }
 
     #addChord(action: TutorialActionOf<"add-chord">): TutorialStage {

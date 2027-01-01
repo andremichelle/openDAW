@@ -154,7 +154,7 @@
             "headline": "Hear the pad",
             "steps": [
                 {
-                    "text": "Close the Helm window. Helm plays your eight chords with the new sound. Leave it playing.",
+                    "text": "Helm plays your eight chords with the new sound. Leave it playing.",
                     "action": {
                         "type": "listen"
                     }

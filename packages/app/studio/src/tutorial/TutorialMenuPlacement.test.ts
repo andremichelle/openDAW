@@ -17,6 +17,15 @@ describe("TutorialMenuPlacement", () => {
     it("goes to the right of the menu and its submenu, without a notch", () => {
         expect(TutorialMenuPlacement.avoid(layoutAt(350), card, menuAt(280), viewport)).toEqual({x: 682, y: 330, side: undefined, notch: 140})
     })
+    it("reads the rectangle of an element, which has its values in getters", () => {
+        class ElementRect {
+            get x() {return 280}
+            get y() {return 300}
+            get width() {return 150}
+            get height() {return 400}
+        }
+        expect(TutorialMenuPlacement.avoid(layoutAt(350), card, new ElementRect(), viewport).x).toBe(682)
+    })
     it("goes to the left where the right has no room", () => {
         expect(TutorialMenuPlacement.avoid(layoutAt(1100), card, menuAt(1100), viewport).x).toBe(808)
     })

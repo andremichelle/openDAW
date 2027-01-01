@@ -7,9 +7,9 @@ export namespace TutorialMenuPlacement {
     // room for a submenu, so that the card moves only once
     const SubmenuWidth = 240
 
-    // beside an open menu that would cover the card
-    export const avoid = (layout: CardLayout, card: Size, menu: Rect, viewport: Size): CardLayout =>
-        goBeside(layout, card, {...menu, width: menu.width + SubmenuWidth}, viewport)
+    // beside an open menu that would cover the card, a DOMRect has nothing to spread
+    export const avoid = (layout: CardLayout, card: Size, {x, y, width, height}: Rect, viewport: Size): CardLayout =>
+        goBeside(layout, card, {x, y, width: width + SubmenuWidth, height}, viewport)
 
     // beside the window of a plugin that would be covered by the card
     export const avoidWindow = (layout: CardLayout, card: Size, window: Rect, viewport: Size, target?: Rect): CardLayout => {
