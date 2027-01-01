@@ -181,6 +181,28 @@ describe("GlobalMIDIMappings", () => {
         expect(GlobalMIDIMappings.list().map(entry => entry.controlId)).toEqual([9])
     })
 
+    it("lists the mappings in effect, leaving out those the project overrides", async () => {
+        const project = await createProject()
+        await putOutputVolume(project)
+        expect(project.midiLearning.globalMappings().map(({entry}) => entry.controlId)).toEqual([7])
+        const {midiControllers} = asInstanceOf(project.rootBox.users.pointerHub.incoming()[0].box, UserInterfaceBox)
+        project.editing.modify(() => MIDIControllerBox.create(project.boxGraph, UUID.generate(), box => {
+            box.controllers.refer(midiControllers)
+            box.parameter.refer(project.primaryAudioUnitBox.panning)
+            box.controlId.setValue(7)
+        }))
+        expect(project.midiLearning.globalMappings()).toEqual([])
+    })
+
+    it("keeps a mapping in this project only", async () => {
+        const project = await createProject()
+        const {GlobalMIDIMappings} = await putOutputVolume(project)
+        const [{entry, adapter}] = project.midiLearning.globalMappings()
+        project.midiLearning.keepInProjectOnly(entry, adapter.field)
+        expect(GlobalMIDIMappings.list()).toEqual([])
+        expect(project.midiLearning.controllerBoxes().map(box => box.controlId.getValue())).toEqual([7])
+    })
+
     it("forgets a removed mapping", async () => {
         const project = await createProject()
         const {GlobalMIDIMappings, slot} = await putOutputVolume(project)

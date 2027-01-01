@@ -138,6 +138,45 @@ export class MIDILearning implements Terminable {
         }
     }
 
+    /**
+     * The global mappings in effect in this project: their track and setting exist,
+     * and the project maps neither the setting nor the controller itself.
+     */
+    globalMappings(): ReadonlyArray<{entry: GlobalMIDIMappings.Entry} & GlobalMIDIMappings.Resolved> {
+        if (this.#optMIDIContollers.isEmpty()) {return []}
+        const ranks: Record<GlobalMIDIMappings.Match, int> = {name: 0, wave: 1, position: 2}
+        const taken = new Set<string>()
+        return GlobalMIDIMappings.list()
+            .flatMap(entry => this.#resolveGlobal(entry.slot)
+                .mapOr(resolved => [{entry, ...resolved}], []))
+            .sort((a, b) => ranks[a.match] - ranks[b.match])
+            .filter(({entry, adapter}) => {
+                const {filterDeviceId, channel, controlId} = entry
+                // several mappings may end up on the same setting, the best matching one drives it
+                const key = `${adapter.address.toString()} ${filterDeviceId} ${channel} ${controlId}`
+                if (taken.has(key) || this.hasMidiConnection(adapter.address)
+                    || this.#connections.values()
+                        .some(({box}) => accepts(box, filterDeviceId, channel, controlId))) {return false}
+                taken.add(key)
+                return true
+            })
+    }
+
+    /** Moves a global mapping into this project, so no other project uses it anymore */
+    keepInProjectOnly(entry: GlobalMIDIMappings.Entry, field: MIDIMappableField): void {
+        this.createMapping(field, box => {
+            box.deviceId.setValue(entry.filterDeviceId)
+            box.filterDeviceId.setValue(entry.filterDeviceId)
+            box.deviceChannel.setValue(entry.channel)
+            box.controlId.setValue(entry.controlId)
+            box.min.setValue(entry.min)
+            box.max.setValue(entry.max)
+            box.takeover.setValue(entry.takeover)
+            box.encoding.setValue(entry.encoding)
+        })
+        GlobalMIDIMappings.remove(entry.slot)
+    }
+
     hasMidiConnection(address: Address): boolean {
         return this.#findConnectionByParameterAddress(address).nonEmpty()
     }
@@ -256,18 +295,12 @@ export class MIDILearning implements Terminable {
     }
 
     #deliverGlobal(deviceId: string, channel: int, controlId: int, value: int): void {
-        if (this.#optMIDIContollers.isEmpty()) {return}
-        const ranks: Record<GlobalMIDIMappings.Match, int> = {name: 0, wave: 1, position: 2}
         const driven = new Set<string>()
-        GlobalMIDIMappings.list()
-            .filter(entry => matches(entry, deviceId, channel, controlId))
-            .flatMap(entry => this.#resolveGlobal(entry.slot)
-                .mapOr(resolved => [{entry, ...resolved}], []))
-            .sort((a, b) => ranks[a.match] - ranks[b.match])
+        this.globalMappings()
+            .filter(({entry}) => matches(entry, deviceId, channel, controlId))
             .forEach(({entry, adapter}) => {
                 const target = adapter.address.toString()
-                // several mappings may end up on the same setting, the best matching one drives it
-                if (driven.has(target) || this.hasMidiConnection(adapter.address)) {return}
+                if (driven.has(target)) {return}
                 driven.add(target)
                 const id = GlobalMIDIMappings.idOf(entry.slot)
                 // a new delivery when another object is matched or the mapping was changed

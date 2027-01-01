@@ -1,6 +1,7 @@
 import css from "./MIDIMappingPanel.sass?inline"
 import {
     Arrays,
+    asDefined,
     DefaultObservableValue,
     Errors,
     int,
@@ -18,7 +19,7 @@ import {
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Files, Html} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
-import {Address, Float32Field, Int32Field} from "@opendaw/lib-box"
+import {Address, Float32Field, Int32Field, Vertex} from "@opendaw/lib-box"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitBox, MIDIControllerBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-adapters"
@@ -69,8 +70,12 @@ type SortColumn = "midi-device" | "cc" | "track" | "device" | "parameter"
 
 const SortColumns: ReadonlyArray<SortColumn> = ["track", "device", "parameter", "cc", "midi-device"]
 
-type Row = {
-    box: MIDIControllerBox
+// a mapping stored in the project, or one shared by all projects that applies to it
+type Source =
+    | { box: MIDIControllerBox, entry?: undefined }
+    | { box?: undefined, entry: GlobalMIDIMappings.Entry }
+
+type Row = Source & {
     midiDevice: string
     cc: int
     track: string
@@ -146,15 +151,11 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             }
         })
     }
-    const midiDeviceName = (box: MIDIControllerBox): string => {
-        const deviceId = box.filterDeviceId.getValue()
-        if (deviceId === "") {return "All devices"}
-        return Option.wrap(MidiDevices.inputDevices().find(input => input.id === deviceId))
-            .mapOr(input => input.name ?? deviceId, "Unavailable device")
-    }
-    const midiDeviceLabel = (box: MIDIControllerBox): string => {
-        const channel = box.deviceChannel.getValue()
-        return `${midiDeviceName(box)} / ${channel < 0 ? "All channels" : `Channel ${channel + 1}`}`
+    const deviceLabel = (deviceId: string, channel: int): string => {
+        const name = deviceId === "" ? "All devices"
+            : Option.wrap(MidiDevices.inputDevices().find(input => input.id === deviceId))
+                .mapOr(input => input.name ?? deviceId, "Unavailable device")
+        return `${name} / ${channel < 0 ? "All channels" : `Channel ${channel + 1}`}`
     }
     const midiDeviceMenu = (box: MIDIControllerBox): MenuItem => MenuItem.root().setRuntimeChildrenProcedure(parent => {
         const isCurrent = (deviceId: Option<string>): boolean =>
@@ -186,7 +187,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         encoding: box.encoding.getValue()
     })
     // saves a copy of the mapping for all projects, the trash can removes that copy again
-    const globalCell = ({box, parameter}: Row): HTMLElement => {
+    const globalCell = (box: MIDIControllerBox, parameter: Row["parameter"]): HTMLElement => {
         const target = parameter.flatMap(adapter => GlobalMIDIMappings.slotOf(project, adapter)
             .map(slot => ({slot, parameter: adapter.name})))
         const settings = globalSettings(box)
@@ -195,7 +196,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             .filter(entry => keys.every(key => entry[key] === settings[key])), [])
         const active = saved.length > 0
         const tooltip = target.isEmpty() ? "Sends, drum pads and layers cannot be global yet"
-            : active ? "Used in all projects" : "Use in all projects"
+            : active ? "Used in all projects. Click to keep it in this project only." : "Use in all projects"
         return (
             <div className="global-cell">
                 <Button lifecycle={rowsLifecycle}
@@ -205,7 +206,9 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                         }}
                         disabled={new DefaultObservableValue<boolean>(target.isEmpty())}
                         onClick={() => target.ifSome(found => {
-                            if (!active) {
+                            if (active) {
+                                saved.forEach(entry => GlobalMIDIMappings.remove(entry.slot))
+                            } else {
                                 GlobalMIDIMappings.save(project, {...found, ...globalSettings(box)})
                             }
                         })}>
@@ -266,14 +269,10 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 </Button>
             </div>))
     }
-    const toRow = (box: MIDIControllerBox): Row => {
-        const vertex = box.parameter.targetVertex
+    const describe = (vertex: Option<Vertex>,
+                      parameter: Option<AutomatableParameterFieldAdapter>) => {
         const unit = vertex.flatMap(target => ParameterOwner.audioUnitOf(project, target))
-        const parameter = box.parameter.targetAddress.flatMap(address => parameterFieldAdapters.opt(address))
         return {
-            box,
-            midiDevice: midiDeviceLabel(box),
-            cc: box.controlId.getValue(),
             track: unit.mapOr(adapter => adapter.label, ""),
             device: vertex.flatMap(target => target.box instanceof AudioUnitBox
                 ? Option.wrap("Channelstrip") : ParameterOwner.nameOf(project, target)).unwrapOrElse(""),
@@ -281,6 +280,64 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             unit,
             parameter
         }
+    }
+    const toRow = (box: MIDIControllerBox): Row => ({
+        box,
+        midiDevice: deviceLabel(box.filterDeviceId.getValue(), box.deviceChannel.getValue()),
+        cc: box.controlId.getValue(),
+        ...describe(box.parameter.targetVertex,
+            box.parameter.targetAddress.flatMap(address => parameterFieldAdapters.opt(address)))
+    })
+    const toGlobalRows = (): ReadonlyArray<Row> => midiLearning.globalMappings()
+        .map(({entry, adapter}) => ({
+            entry,
+            midiDevice: deviceLabel(entry.filterDeviceId, entry.channel),
+            cc: entry.controlId,
+            ...describe(Option.wrap<Vertex>(adapter.field), Option.wrap(adapter))
+        }))
+    // read only, it is changed by mapping the setting in a project and saving it again
+    const globalRow = (entry: GlobalMIDIMappings.Entry, row: Row): HTMLElement => {
+        const {unit, parameter} = row
+        const locate = () => unit.ifSome(adapter => userEditingManager.audioUnit.edit(adapter.box.editing))
+        const mapper = valueMapper(parameter)
+        const valueText = (value: number): string => {
+            const {value: text, unit} = mapper.x(value)
+            return `${text} ${unit}`.trim()
+        }
+        return (
+            <div className="row">
+                <span/>
+                <span className="fixed">{row.midiDevice}</span>
+                <span className="cc">{String(row.cc)}</span>
+                <span className="link" onInit={element =>
+                    rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.track}</span>
+                <span className="link" onInit={element =>
+                    rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.device}</span>
+                <span className="parameter">{row.parameterName}</span>
+                <span>{valueText(entry.min)}</span>
+                <span>{valueText(entry.max)}</span>
+                <span className="fixed">{labelOf(TakeoverChoices, entry.takeover)}</span>
+                <span className="fixed">{labelOf(EncodingChoices, entry.encoding)}</span>
+                <div className="global-cell">
+                    <Button lifecycle={rowsLifecycle}
+                            appearance={{
+                                framed: true, tooltip: "Used in all projects. Click to keep it in this project only.",
+                                cursor: "pointer", color: Colors.green
+                            }}
+                            onClick={() => parameter.ifSome(adapter =>
+                                midiLearning.keepInProjectOnly(entry, adapter.field))}>
+                        <span>Global</span>
+                    </Button>
+                    <Button lifecycle={rowsLifecycle}
+                            className="delete"
+                            appearance={{tooltip: "Remove from all projects", cursor: "pointer", color: Colors.dark}}
+                            onClick={() => GlobalMIDIMappings.remove(entry.slot)}>
+                        <Icon symbol={IconSymbol.Delete}/>
+                    </Button>
+                </div>
+                <span/>
+            </div>
+        )
     }
     const sortKey = (row: Row, column: SortColumn): string => {
         switch (column) {
@@ -353,10 +410,11 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         Html.empty(body)
         const boxes = midiLearning.controllerBoxes()
         selection.values().filter(box => !boxes.includes(box)).forEach(box => selection.removeByKey(box.address))
-        const rows = boxes.map(toRow).filter(matches).sort(compare)
-        visibleBoxes = rows.map(({box}) => box)
+        const all = [...boxes.map(toRow), ...toGlobalRows()]
+        const rows = all.filter(matches).sort(compare)
+        visibleBoxes = rows.flatMap(({box}) => isDefined(box) ? [box] : [])
         updateSelectionState()
-        if (boxes.length === 0) {
+        if (all.length === 0) {
             body.append(<div className="placeholder">
                 No MIDI mappings yet. Click a parameter and move a knob or fader on your MIDI device.
             </div>)
@@ -367,7 +425,12 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             return
         }
         rows.forEach(row => {
-            const {box, unit, parameter} = row
+            if (isDefined(row.entry)) {
+                body.append(globalRow(row.entry, row))
+                return
+            }
+            const {unit, parameter} = row
+            const box = asDefined(row.box)
             const locate = () => unit.ifSome(adapter => userEditingManager.audioUnit.edit(adapter.box.editing))
             const selected = new DefaultObservableValue<boolean>(selection.hasKey(box.address))
             const takeoverLabel: HTMLElement = <span/>
@@ -424,7 +487,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                                  decimal={true}/>
                     {takeoverCell}
                     {dropdown(choiceMenu(EncodingChoices, box.encoding), encodingLabel)}
-                    {globalCell(row)}
+                    {globalCell(box, parameter)}
                     <Button lifecycle={rowsLifecycle}
                             className="delete"
                             appearance={{tooltip: "Delete from this project", cursor: "pointer", color: Colors.dark}}
@@ -461,7 +524,11 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         ascending.subscribe(() => renderRequest.request()),
         boxGraph.subscribeToAllUpdates({
             onUpdate: update => {
-                if (update.type === "primitive" && typeof update.newValue === "string") {renderRequest.request()}
+                // tracks and devices coming or going change which global mappings apply
+                if (update.type === "new" || update.type === "delete"
+                    || (update.type === "primitive" && typeof update.newValue === "string")) {
+                    renderRequest.request()
+                }
             }
         }),
         midiLearning.mapTarget.catchupAndSubscribe(updateTargetLabel),
