@@ -196,9 +196,22 @@ export class MIDILearning implements Terminable {
         }
     }
 
-    isSwitchedOff(entry: GlobalMIDIMappings.Entry): boolean {
-        return this.#resolveGlobal(entry.slot)
-            .mapOr(({adapter}) => GlobalMIDIMappings.isOff(this.#project, adapter.address), false)
+    /** Whether the global mapping drives a setting of this project right now */
+    isInUse(entry: GlobalMIDIMappings.Entry): boolean {
+        const id = GlobalMIDIMappings.idOf(entry.slot)
+        return this.globalMappings().some(other => GlobalMIDIMappings.idOf(other.entry.slot) === id)
+    }
+
+    switchOff(entry: GlobalMIDIMappings.Entry): void {
+        this.#resolveGlobal(entry.slot)
+            .ifSome(({adapter}) => GlobalMIDIMappings.setOff(this.#project, adapter.address, true))
+    }
+
+    /** Whether switching the global mapping on would put it to use, false while the project's own mapping wins */
+    canSwitchOn(entry: GlobalMIDIMappings.Entry): boolean {
+        return this.#resolveGlobal(entry.slot).mapOr(({adapter}) =>
+            GlobalMIDIMappings.isOff(this.#project, adapter.address)
+            && this.#findConnectionByParameterAddress(adapter.address).isEmpty(), false)
     }
 
     switchOn(entry: GlobalMIDIMappings.Entry): void {

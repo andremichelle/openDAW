@@ -222,6 +222,18 @@ describe("GlobalMIDIMappings", () => {
         expect(project.midiLearning.hasMidiConnection(address)).toBe(true)
     })
 
+    it("switches a global mapping off and on again in this project", async () => {
+        const project = await createProject()
+        await putOutputVolume(project)
+        const {GlobalMIDIMappings} = await import("./GlobalMIDIMappings")
+        const [entry] = GlobalMIDIMappings.list()
+        expect(project.midiLearning.isInUse(entry)).toBe(true)
+        project.midiLearning.switchOff(entry)
+        expect([project.midiLearning.isInUse(entry), project.midiLearning.canSwitchOn(entry)]).toEqual([false, true])
+        project.midiLearning.switchOn(entry)
+        expect(project.midiLearning.isInUse(entry)).toBe(true)
+    })
+
     it("forgets a removed mapping", async () => {
         const project = await createProject()
         const {GlobalMIDIMappings, slot} = await putOutputVolume(project)

@@ -255,25 +255,33 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 renderGlobals()
             }}>{`${globalsExpanded ? "\u25BE" : "\u25B8"} Global mappings (${entries.length})`}</h3>)
         if (!globalsExpanded) {return}
-        entries.forEach(entry => globalList.append(
-            <div className="global-row">
-                <span>{`CC ${entry.controlId}`}</span>
-                <span>{entry.channel < 0 ? "All channels" : `Channel ${entry.channel + 1}`}</span>
-                <span>{globalPosition(entry.slot)}</span>
-                <span>{entry.parameter}</span>
-                {midiLearning.isSwitchedOff(entry)
-                    ? <Button lifecycle={globalsLifecycle}
-                              appearance={{framed: true, tooltip: "Use in this project again", cursor: "pointer"}}
-                              onClick={() => midiLearning.switchOn(entry)}>
-                        <span>Off here: switch on</span>
+        entries.forEach(entry => {
+            const enabled = midiLearning.isInUse(entry)
+            const possible = enabled || midiLearning.canSwitchOn(entry)
+            const tooltip = enabled ? "Used in this project. Click to switch it off here."
+                : possible ? "Switched off in this project. Click to use it." : "Not used in this project"
+            globalList.append(
+                <div className="global-row">
+                    <span>{`CC ${entry.controlId}`}</span>
+                    <span>{entry.channel < 0 ? "All channels" : `Channel ${entry.channel + 1}`}</span>
+                    <span>{globalPosition(entry.slot)}</span>
+                    <span>{entry.parameter}</span>
+                    <Button lifecycle={globalsLifecycle}
+                            appearance={{
+                                framed: true, tooltip, cursor: "pointer",
+                                color: enabled ? GlobalColor : Colors.white
+                            }}
+                            disabled={new DefaultObservableValue<boolean>(!possible)}
+                            onClick={() => enabled ? midiLearning.switchOff(entry) : midiLearning.switchOn(entry)}>
+                        <span>Enabled</span>
                     </Button>
-                    : <span/>}
-                <Button lifecycle={globalsLifecycle}
-                        appearance={{tooltip: "Delete global mapping", cursor: "pointer", color: GlobalColor}}
-                        onClick={() => GlobalMIDIMappings.remove(entry.slot)}>
-                    <Icon symbol={IconSymbol.Delete}/>
-                </Button>
-            </div>))
+                    <Button lifecycle={globalsLifecycle}
+                            appearance={{tooltip: "Delete global mapping", cursor: "pointer", color: GlobalColor}}
+                            onClick={() => GlobalMIDIMappings.remove(entry.slot)}>
+                        <Icon symbol={IconSymbol.Delete}/>
+                    </Button>
+                </div>)
+        })
     }
     const describe = (vertex: Option<Vertex>,
                       parameter: Option<AutomatableParameterFieldAdapter>) => {
@@ -518,6 +526,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         rows.forEach(row => body.append(toElement(row)))
     }
     const renderRequest = lifecycle.own(deferNextFrame(render))
+    const globalsRequest = lifecycle.own(deferNextFrame(renderGlobals))
     const header = (label: string, column: SortColumn): HTMLElement => (
         <span className="sortable" onInit={element => lifecycle.ownAll(
             Events.subscribe(element, "click", () => {
@@ -538,7 +547,11 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                 ? selection.add(address) : selection.removeByKeyIfExist(address))
             render()
         }),
-        midiLearning.subscribeChanges(() => renderRequest.request()),
+        // deferred: rendering asks midiLearning what is in use, which may report changes while doing so
+        midiLearning.subscribeChanges(() => {
+            globalsRequest.request()
+            renderRequest.request()
+        }),
         search.subscribe(() => renderRequest.request()),
         sortColumn.subscribe(() => renderRequest.request()),
         ascending.subscribe(() => renderRequest.request()),
