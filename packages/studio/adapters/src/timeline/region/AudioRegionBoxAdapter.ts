@@ -4,7 +4,6 @@ import {
     int,
     isInstanceOf,
     Maybe,
-    mod,
     MutableObservableOption,
     MutableObservableValue,
     Notifier,
@@ -234,15 +233,17 @@ export class AudioRegionBoxAdapter implements AudioContentBoxAdapter, LoopableRe
             this.#fadingAdapter.outField.setValue(this.#fadingAdapter.out * scale)
         }
     }
-    set loopOffset(value: ppqn) {this.#box.loopOffset.setValue(mod(value, this.loopDuration))}
+    set loopOffset(value: ppqn) {this.#box.loopOffset.setValue(value)}
     set loopDuration(value: ppqn) {this.#loopDurationConverter.fromPPQN(value, this.position)}
 
     moveContentStart(delta: ppqn): void {
         const oldPosition = this.position
         const newPosition = oldPosition + delta
+        const oldDuration = this.duration
+        const oldLoopDuration = this.loopDuration
         this.position = newPosition
-        this.loopDuration = this.loopDuration - delta
-        this.duration = this.duration - delta
+        this.loopDuration = oldLoopDuration - delta
+        this.duration = oldDuration - delta
 
         if (this.timeBase === TimeBase.Seconds) {
             const deltaSeconds = delta >= 0

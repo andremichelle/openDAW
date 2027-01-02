@@ -122,9 +122,12 @@ export class RegionStartModifier implements RegionModifier {
             ({region, delta: this.#selectedModifyStrategy.computeClampedDelta(region)}))
         this.#project.overlapResolver.apply(modifiedTracks, adapters, this, 0, (_trackResolver) => {
             result.forEach(({region, delta}) => {
+                const oldDuration = region.duration
+                const oldLoopOffset = region.loopOffset
+                const oldLoopDuration = region.loopDuration
                 region.position += delta
-                region.duration -= delta
-                region.loopOffset = mod(region.loopOffset + delta, region.loopDuration)
+                region.duration = oldDuration - delta
+                region.loopOffset = mod(oldLoopOffset + delta, oldLoopDuration)
             })
         })
     }
