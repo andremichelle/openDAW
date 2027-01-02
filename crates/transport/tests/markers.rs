@@ -237,3 +237,13 @@ fn a_marker_on_the_quantum_end_repeats_and_falls_through() {
     assert_eq!(transport.position(), 512.0, "the second pass ends on the boundary");
     assert_eq!(transport.current_marker(), Some((B, 0)), "and falls through into B");
 }
+
+#[test]
+fn a_section_repeat_is_a_jump_but_no_loop_wrap() {
+    let markers = [marker(A, 0.0, 2), marker(B, 10.0, 1)];
+    let mut transport = Transport::new(48_000.0, 120.0);
+    transport.play();
+    render(&mut transport, &markers, true);
+    let repeated = render(&mut transport, &markers, true);
+    assert_eq!(repeated.iter().map(|block| (block.discontinuous, block.loop_wrap)).collect::<Vec<_>>(), vec![(false, false), (true, false)]);
+}

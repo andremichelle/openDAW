@@ -116,3 +116,33 @@ fn a_grooved_clip_keeps_playing_after_the_playhead_jumped_back() {
     let after = run(0.0, 200, BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING | BlockFlags::DISCONTINUOUS));
     assert!(after.len() >= 9, "the clip goes on playing after the jump: {after:?}");
 }
+
+#[test]
+fn a_launched_clip_chases_only_notes_starting_in_its_current_pass_and_not_when_it_starts() {
+    // launched from stop on the bar at 3840, inside the pass 3000 to 4000, then paused and resumed at 4050:
+    // the note at 200 still rings at the launch, the note at 900 rings into the next pass, the note at 40 of that
+    // pass is chased; GROOVE moves the grooved notes 30 later, onto the straight ones
+    let run = |grooved: bool, shift: f64| {
+        let mut notes = EventCollection::new();
+        for (position, duration) in [(40.0, 300.0), (200.0, 700.0), (900.0, 700.0)] {
+            notes.add(NoteEvent::new(position - shift, duration, 60, 0.0, 1.0));
+        }
+        let clips = Rc::new(RefCell::new(ClipSequencer::new()));
+        let mut sequencer = NoteSequencer::new(Box::new(Content {grooved, notes}), clips.clone());
+        clips.borrow_mut().schedule_play(TRACK, CLIP);
+        let read = BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING);
+        let mut events = Vec::new();
+        for (from, flags) in (0..42).map(|block| (3_840.0 + block as f64 * 5.0, read))
+            .chain([(4_050.0, BlockFlags(0)), (4_050.0, read), (4_055.0, read)]) {
+            sequencer.process_notes(from, from + 5.0, flags, &mut |event| events.push(event));
+        }
+        events
+    };
+    let straight = run(false, 0.0);
+    assert_eq!(run(true, 30.0), straight);
+    let starts: Vec<(f64, f64)> = straight.iter().filter_map(|event| match event {
+        Event::NoteStart {position, duration, ..} => Some((*position, *duration)),
+        _ => None
+    }).collect();
+    assert_eq!(starts, vec![(3_900.0, 700.0), (4_040.0, 300.0), (4_050.0, 290.0)]);
+}

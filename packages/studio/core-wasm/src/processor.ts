@@ -287,6 +287,10 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
                 engine.set_pause_on_loop_disabled(pauseOnLoopDisabled ? 1 : 0), "playback", "pauseOnLoopDisabled"),
             this.#preferences.catchupAndSubscribe(truncate =>
                 engine.set_truncate_notes_at_region_end(truncate ? 1 : 0), "playback", "truncateNotesAtRegionEnd"),
+            this.#preferences.catchupAndSubscribe(chase =>
+                engine.set_chase_notes(chase ? 1 : 0), "playback", "chaseNotes"),
+            this.#preferences.catchupAndSubscribe(chase =>
+                engine.set_chase_notes_on_loop_wrap(chase ? 1 : 0), "playback", "chaseNotesOnLoopWrap"),
             this.#preferences.catchupAndSubscribe(measure =>
                 this.#measureLoad = measure, "debug", "dspLoadMeasurement"),
             Communicator.executor<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL), {

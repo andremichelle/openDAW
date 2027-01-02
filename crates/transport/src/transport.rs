@@ -7,6 +7,7 @@
 //! Mirrors core-processors `BlockRenderer`, including its action precedence: markers are evaluated
 //! first, the loop takes over only when strictly earlier, tempo only when strictly earlier than both.
 
+use engine_env::block_flags::BlockFlags;
 use engine_env::ppqn::{pulses_to_frames, samples_to_pulses, QUARTER};
 use value::event::EventCollection;
 use value::value::{value_at, ValueEvent};
@@ -44,6 +45,15 @@ pub struct Block {
     pub s1: usize,
     pub bpm: f32,
     pub discontinuous: bool,
+    pub loop_wrap: bool,
+}
+
+impl Block {
+    pub fn event_flags(&self) -> u32 {
+        let discontinuous = if self.discontinuous {BlockFlags::DISCONTINUOUS} else {0};
+        let loop_wrap = if self.loop_wrap {BlockFlags::LOOP_WRAP} else {0};
+        discontinuous | loop_wrap
+    }
 }
 
 /// A timeline marker (the `MarkerBox` essentials): a section start plus how often the section plays
@@ -82,6 +92,7 @@ pub struct Transport {
     playing: bool,
     loop_pause: bool, // pause at the loop end instead of wrapping (TS `pauseOnLoopDisabled`)
     leap: bool, // a position JUMP happened (seek / stop-rewind); the next quantum's first block flags discontinuous (TS `TimeInfo.#leap`)
+    loop_wrap: bool,
     loop_enabled: bool,
     loop_from: f64, // pulses
     loop_to: f64,   // pulses
@@ -95,7 +106,7 @@ pub struct Transport {
 
 impl Transport {
     pub fn new(sample_rate: f32, bpm: f32) -> Self {
-        Self {position: 0.0, free_running: 0.0, bpm, nominal_bpm: bpm, sample_rate, playing: false, loop_pause: false, leap: false, loop_enabled: false, loop_from: 0.0, loop_to: 0.0,
+        Self {position: 0.0, free_running: 0.0, bpm, nominal_bpm: bpm, sample_rate, playing: false, loop_pause: false, leap: false, loop_wrap: false, loop_enabled: false, loop_from: 0.0, loop_to: 0.0,
             current_marker: None, markers_dirty: false, marker_changed: false, anchor: 0.0, anchor_bpm: bpm, anchor_offset: 0}
     }
 
@@ -153,6 +164,7 @@ impl Transport {
             self.position = 0.0;
             self.free_running = 0.0;
             self.leap = true;
+            self.loop_wrap = false;
             self.reanchor(0.0, 0);
         }
     }
@@ -162,6 +174,7 @@ impl Transport {
         self.free_running = position;
         self.reanchor(position, 0);
         self.leap = true; // the next quantum's first block flags discontinuous (TS sets `#leap` on any position set)
+        self.loop_wrap = false;
     }
 
     /// Build the free-running block for a PAUSED quantum: `position` stays frozen, but the pulse range
@@ -187,7 +200,7 @@ impl Transport {
         let p0 = self.free_running;
         let p1 = p0 + samples_to_pulses(RENDER_QUANTUM as f64, self.bpm, self.sample_rate);
         self.free_running = p1;
-        Block {p0, p1, anchor: p0, anchor_frame: 0, s0: 0, s1: RENDER_QUANTUM, bpm: self.bpm, discontinuous: false}
+        Block {p0, p1, anchor: p0, anchor_frame: 0, s0: 0, s1: RENDER_QUANTUM, bpm: self.bpm, discontinuous: false, loop_wrap: false}
     }
 
     /// The free-running pulse range for a PARTIAL paused tail of `samples` (a `pauseOnLoopDisabled`
@@ -196,7 +209,7 @@ impl Transport {
         let p0 = self.free_running;
         let p1 = p0 + samples_to_pulses(samples as f64, self.bpm, self.sample_rate);
         self.free_running = p1;
-        Block {p0, p1, anchor: p0, anchor_frame: 0, s0: 0, s1: samples, bpm: self.bpm, discontinuous: false}
+        Block {p0, p1, anchor: p0, anchor_frame: 0, s0: 0, s1: samples, bpm: self.bpm, discontinuous: false, loop_wrap: false}
     }
 
     /// Advance one 128-sample quantum and return its block. Fixed bpm with no events → exactly one
@@ -211,7 +224,7 @@ impl Transport {
         let anchor_frame = -self.anchor_offset;
         self.position = p1;
         self.anchor_offset += RENDER_QUANTUM as i64;
-        Block {p0, p1, anchor: self.anchor, anchor_frame, s0: 0, s1: RENDER_QUANTUM, bpm: self.bpm, discontinuous: false}
+        Block {p0, p1, anchor: self.anchor, anchor_frame, s0: 0, s1: RENDER_QUANTUM, bpm: self.bpm, discontinuous: false, loop_wrap: false}
     }
 
     /// Render one quantum into `emit`, splitting at the nearest action: a marker boundary (when the
@@ -228,6 +241,7 @@ impl Transport {
         let mut p0 = self.position;
         let mut s0: usize = 0;
         let mut discontinuous = core::mem::replace(&mut self.leap, false);
+        let mut loop_wrap = core::mem::replace(&mut self.loop_wrap, false);
         self.eval_tempo(tempo, p0);
         if self.bpm != self.anchor_bpm {
             self.reanchor(p0, 0);
@@ -305,8 +319,9 @@ impl Transport {
             }
             match action {
                 Action::None => {
-                    emit(&Block {p0, p1, anchor: self.anchor, anchor_frame: -self.anchor_offset, s0, s1: RENDER_QUANTUM, bpm: self.bpm, discontinuous});
+                    emit(&Block {p0, p1, anchor: self.anchor, anchor_frame: -self.anchor_offset, s0, s1: RENDER_QUANTUM, bpm: self.bpm, discontinuous, loop_wrap});
                     discontinuous = false;
+                    loop_wrap = false;
                     p0 = p1;
                     s0 = RENDER_QUANTUM;
                 }
@@ -319,11 +334,12 @@ impl Transport {
                             if count < prev.plays || prev.plays == 0 {
                                 // repeat the section: split at the boundary, jump back to its start
                                 self.current_marker = Some((prev.uuid, count));
-                                s0 = self.emit_until(action_position, p0, s0, discontinuous, &mut emit);
+                                s0 = self.emit_until(action_position, p0, s0, discontinuous, loop_wrap, &mut emit);
                                 p0 = prev.position;
                                 self.eval_tempo(tempo, p0);
                                 self.reanchor(p0, -(s0 as i64));
                                 discontinuous = true;
+                                loop_wrap = false;
                             } else {
                                 // plays exhausted: fall through into the next section, NO split / jump
                                 self.current_marker = Some((markers[start + 1].uuid, 0));
@@ -335,9 +351,10 @@ impl Transport {
                     self.marker_changed = true;
                 }
                 Action::Tempo(new_bpm) => {
-                    let s1 = self.emit_until(action_position, p0, s0, discontinuous, &mut emit);
+                    let s1 = self.emit_until(action_position, p0, s0, discontinuous, loop_wrap, &mut emit);
                     if s1 > s0 {
                         discontinuous = false; // a real block carried the flag; later blocks are continuous
+                        loop_wrap = false;
                     }
                     s0 = s1;
                     p0 = action_position;
@@ -347,7 +364,9 @@ impl Transport {
                 Action::Loop => {
                     // the partial block up to the loop end carries the current flag; the next block,
                     // resuming at the loop start, is the discontinuity.
-                    s0 = self.emit_until(action_position, p0, s0, discontinuous, &mut emit);
+                    let s1 = self.emit_until(action_position, p0, s0, discontinuous, loop_wrap, &mut emit);
+                    loop_wrap = s1 > s0 || !discontinuous || loop_wrap;
+                    s0 = s1;
                     if self.loop_pause {
                         // TS `pauseOnLoopDisabled`: PAUSE at the loop end (position kept). The caller sees
                         // the transport stopped mid-quantum and renders the remainder as its own
@@ -369,16 +388,17 @@ impl Transport {
         self.free_running = p0;
         self.anchor_offset += RENDER_QUANTUM as i64;
         self.leap = discontinuous; // a jump on the quantum's last frame flags the next quantum's first block
+        self.loop_wrap = loop_wrap;
     }
 
     /// Emit the block from `p0` to `action_position` (if it spans any samples) and return the new
     /// sample cursor. Shared by the tempo-change and loop-wrap splits. The split frame is counted from
     /// the anchor, so a split that falls on a whole frame lands on it exactly.
-    fn emit_until<F: FnMut(&Block)>(&self, action_position: f64, p0: f64, s0: usize, discontinuous: bool, emit: &mut F) -> usize {
+    fn emit_until<F: FnMut(&Block)>(&self, action_position: f64, p0: f64, s0: usize, discontinuous: bool, loop_wrap: bool, emit: &mut F) -> usize {
         let frames = pulses_to_frames(action_position - self.anchor, self.bpm, self.sample_rate) as i64;
         let s1 = (frames - self.anchor_offset).clamp(s0 as i64, RENDER_QUANTUM as i64) as usize;
         if s1 > s0 {
-            emit(&Block {p0, p1: action_position, anchor: self.anchor, anchor_frame: -self.anchor_offset, s0, s1, bpm: self.bpm, discontinuous});
+            emit(&Block {p0, p1: action_position, anchor: self.anchor, anchor_frame: -self.anchor_offset, s0, s1, bpm: self.bpm, discontinuous, loop_wrap});
         }
         s1
     }

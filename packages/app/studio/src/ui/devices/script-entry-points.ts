@@ -18,7 +18,7 @@ const AUDIO_BLOCK = parameter("block", "block", "Timing and transport of this bl
     entry("bpm", "block.bpm: number", "Current project tempo in BPM."),
     entry("p0", "block.p0: ppqn", "Start position in ppqn (960 per quarter note)."),
     entry("p1", "block.p1: ppqn", "End position in ppqn."),
-    entry("flags", "block.flags: int", "Bitmask: 1 transporting, 2 discontinuous (seek or loop restart), 4 playing, 8 bpmChanged.")
+    entry("flags", "block.flags: int", "Bitmask: 1 transporting, 2 discontinuous (seek or loop restart), 4 playing, 8 bpmChanged, 16 loopWrap.")
 ])
 
 const NOTE_BLOCK = parameter("block", "block", "Position range and transport of this block.", [
@@ -44,7 +44,7 @@ const BLOCK_TIMING = [
     "- `block.index`: block counter",
     "- `block.bpm`: project tempo",
     "- `block.p0`, `block.p1`: position range in ppqn (960 per quarter note)",
-    "- `block.flags`: 1 transporting, 2 discontinuous, 4 playing, 8 bpmChanged"
+    "- `block.flags`: 1 transporting, 2 discontinuous, 4 playing, 8 bpmChanged, 16 loopWrap"
 ].join("\n")
 
 const paramChanged: Method = {

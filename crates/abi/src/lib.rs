@@ -68,10 +68,10 @@ pub const DEVICE_KIND_AUDIO_EFFECT: u32 = 1;
 pub const DEVICE_KIND_MIDI_EFFECT: u32 = 2;
 
 /// The transport flags of a block. `TRANSPORTING` and `PLAYING` hold for the whole block. `DISCONTINUOUS`
-/// (the playhead jumped, a loop wrap or a seek) and `BPM_CHANGED` are only set on the first chunk of a block. A
-/// device that generates its own notes or follows time releases or restarts on `DISCONTINUOUS`. An instrument never
-/// ends its voices on it: the host sends the note-offs, and a note-on on the block's first sample comes before
-/// the first chunk.
+/// (the playhead jumped, a loop wrap or a seek), `LOOP_WRAP` (the jump was a loop wrap) and `BPM_CHANGED` are only
+/// set on the first chunk of a block. A device that generates its own notes or follows time releases or restarts on
+/// `DISCONTINUOUS`. An instrument never ends its voices on it: the host sends the note-offs, and a note-on on the
+/// block's first sample comes before the first chunk.
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BlockFlags(pub u32);
@@ -81,7 +81,8 @@ impl BlockFlags {
     pub const DISCONTINUOUS: u32 = 1 << 1;
     pub const PLAYING: u32 = 1 << 2;
     pub const BPM_CHANGED: u32 = 1 << 3;
-    pub const EVENT_MASK: u32 = Self::DISCONTINUOUS | Self::BPM_CHANGED;
+    pub const LOOP_WRAP: u32 = 1 << 4;
+    pub const EVENT_MASK: u32 = Self::DISCONTINUOUS | Self::BPM_CHANGED | Self::LOOP_WRAP;
 
     /// Flags from their four states.
     pub fn create(transporting: bool, discontinuous: bool, playing: bool, bpm_changed: bool) -> Self {
