@@ -20,11 +20,13 @@ export const EngineSettingsSchema = z.object({
     playback: z.object({
         timestampEnabled: z.boolean(),
         pauseOnLoopDisabled: z.boolean(),
-        truncateNotesAtRegionEnd: z.boolean()
+        truncateNotesAtRegionEnd: z.boolean(),
+        chaseNotes: z.boolean().default(true)
     }).default({
         timestampEnabled: true,
         pauseOnLoopDisabled: false,
-        truncateNotesAtRegionEnd: false
+        truncateNotesAtRegionEnd: false,
+        chaseNotes: true
     }),
     debug: z.object({
         dspLoadMeasurement: z.boolean()
