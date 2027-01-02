@@ -581,7 +581,6 @@ export namespace DeviceDialog {
             ...Object.values(filter).map(model => model.subscribe(renderTags)),
             sources.subscribe(render),
             service.presets.userIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
-            service.presets.cloudIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.communityIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             // the openDAW Community's device scripts, connected or not (asked again at most once a minute)
             CommunityConnection.current.catchupAndSubscribe(option => {
@@ -614,10 +613,9 @@ export namespace DeviceDialog {
         render()
         renderTags()
         renderCard()
-        // the community's newest presets while connected (asked again at most once a minute)
-        service.presets.refreshCommunity()
         Promise.all([
-            service.presets.cloudReady,
+            // the community's newest presets (asked again at most once a minute)
+            service.presets.refreshCommunity(),
             SpotlightCreate.wclaps(),
             category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
             // the community's odPlugs not installed yet (an installed one is listed as its device)

@@ -217,7 +217,7 @@ export namespace DeviceCatalog {
             facts: [...downloadFacts(entry), ...creditFacts(entry), ...look.facts, ...folderFacts(entry)], tags: [...(entry.tags ?? []), ...look.tags],
             preset: Option.wrap(entry), bundle: look.bundle, download: presetDownload(entry),
             prepare: async () => {
-                const bytes = await PresetApplication.fetchBytes(entry.uuid, entry.source)
+                const bytes = await PresetApplication.loadBytes(entry.uuid, entry.source)
                 return {
                     offersTimeline: DeviceSlot.hasTimeline(slot) && PresetDecoder.peekHasTimeline(bytes),
                     apply: (project, slot, keepTimeline) => PresetOrigins.placing(project.boxGraph, entry,

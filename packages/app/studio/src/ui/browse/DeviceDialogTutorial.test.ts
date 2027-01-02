@@ -1,5 +1,5 @@
 import {describe, expect, it, vi} from "vitest"
-import {DefaultObservableValue, MutableObservableOption, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, MutableObservableOption, Option, Terminator} from "@opendaw/lib-std"
 import type {DeviceEntry} from "@/ui/browse/DeviceCatalog"
 
 vi.mock("@/ui/browse/DeviceTags", () => ({DeviceTags: {accepts: () => true}}))
@@ -56,6 +56,26 @@ describe("DeviceDialogTutorial", () => {
         expect(browser.placeOf(item)).toEqual({type: "visible", element: {id: "wclap:1:com.peterc.coopiano"}})
         expect(browser.placeOf({key: "Wclap", plugin: {id: "opendaw.coopiano", name: "Piano"}}))
             .toEqual({type: "visible", element: {id: "community-plugin:1"}})
+        lifecycle.terminate()
+    })
+
+    it("takes openDAW's preset on the community, not one of the same name by somebody else", async () => {
+        const {lifecycle, refreshed, available, applied, browser} = await setup()
+        refreshed.value = true
+        const item = {key: "Playfield", preset: "openDrum 808"}
+        const presetBy = (handle: string): DeviceEntry => ({
+            ...entryOf("community-preset", `preset:community:${handle}`, "Playfield", "openDrum 808"),
+            preset: Option.wrap({authorUrl: `https://opendaw.community/@${handle}`})
+        }) as unknown as DeviceEntry
+        const [other, ours] = [presetBy("notopendaw"), presetBy("opendaw")]
+        available.push(other)
+        expect(browser.placeOf(item).type).toBe("unknown")
+        available.push(ours)
+        expect(browser.placeOf(item)).toEqual({type: "visible", element: {id: "preset:community:opendaw"}})
+        applied.wrap(other)
+        expect(browser.isPicked(item)).toBe(false)
+        applied.wrap(ours)
+        expect(browser.isPicked(item)).toBe(true)
         lifecycle.terminate()
     })
 })

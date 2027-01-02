@@ -54,7 +54,7 @@ describe("PluginPresetChoice", () => {
         const construct = {
             project: {editing: {modify}}, adapter: {type: "audio-effect", box}, box, presets: {
                 presetsFor: () => [...saved, ...communityIndex.getValue()], beforePreset: () => PluginPresetChoice.begin(box), clearCursor: () => {},
-                userIndex: new DefaultObservableValue([]), cloudIndex: new DefaultObservableValue([]), communityIndex,
+                userIndex: new DefaultObservableValue([]), communityIndex,
                 applyPresetTo: async (_: unknown, preset: PresetEntry) => {
                     await Promise.resolve()
                     PluginPresetChoice.begin(box)

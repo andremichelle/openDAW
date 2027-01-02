@@ -12,13 +12,13 @@ All presets are listed in the [Device Browser](/manuals/device-browser), next to
 community scripts and WebCLAP plugins: instrument presets and Racks when you add or replace an
 instrument, effect presets and Chains at the **+** buttons of the effect chains. A click tries the
 preset right away, **Enter** keeps it. The **Folder** toggle in its filter bar shows or hides
-presets, the **cloud folder** and **user folder** toggles choose between stock presets and your own, the community folder toggle
-shows or hides what members share.
+presets, the **user folder** toggle your own and the **community folder** toggle those shared on the
+[openDAW Community](/manuals/community).
 
 ### Preset dropdown on the device header
 
 Every device header carries a folder icon next to its name. Clicking it opens a dropdown listing
-every preset for that device: yours at the top, then the stock presets and those shared on the
+every preset for that device: yours at the top, then those shared on the
 [openDAW Community](/manuals/community).
 
 A plugin can bring presets of its own along. They follow below another separator, in a submenu for each group. They set the
@@ -96,14 +96,14 @@ Select one of your presets in the Device Browser. The info card on the right off
 - **Share on the community…**, sends the preset to the openDAW Community, where you publish it for everyone. It appears
   once the Studio is connected, see [openDAW Community](/manuals/community).
 
-Stock presets are read-only and show no actions.
+Community presets are read-only and show no actions.
 
-## Stock, community and user sources
+## Community and user sources
 
-- **Stock** presets come with openDAW. They cannot be edited or deleted. They are marked with
-  the cloud-folder icon, loaded once per session, and cached.
-- **Community** presets are shared by members of the openDAW Community, see [openDAW Community](/manuals/community).
+- **Community** presets are shared on the openDAW Community, by its members and by openDAW itself, see
+  [openDAW Community](/manuals/community). You need no account to use them, but a connection to the internet. They are marked
+  with the community-folder icon.
 - **User** presets live in your private OPFS storage and are included in **Cloud Backup** runs the
   same way projects and samples are.
-- The first time you open the Device Browser in a session a small spinner is shown while the stock
-  catalogue is fetched. Once cached, it opens instantly.
+- The first time you open the Device Browser in a session a small spinner is shown while the lists
+  are fetched. Once cached, it opens instantly.

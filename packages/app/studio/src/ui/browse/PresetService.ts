@@ -40,7 +40,6 @@ import {
     Project,
     RackPresetMeta
 } from "@opendaw/studio-core"
-import {OpenPresetAPI} from "@/opendaw-api"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
@@ -85,7 +84,7 @@ const cursorKeyFor = (adapter: DeviceBoxAdapter): string => {
 }
 
 // Pager identity for an entry. UUID alone isn't unique — a user-saved preset
-// can share its UUID with the stock one it was downloaded from. Disambiguating
+// can share its UUID with the community one it was downloaded from. Disambiguating
 // by source ensures findIndex lands on the actual entry we just applied.
 type PresetIdentity = string
 const identityOf = (entry: PresetEntry): PresetIdentity => `${entry.source}:${entry.uuid}`
@@ -94,25 +93,20 @@ const identityOf = (entry: PresetEntry): PresetIdentity => `${entry.source}:${en
 const SourceOrder: Record<PresetEntry["source"], number> = {user: 0, stock: 1, community: 2}
 
 export class PresetService {
-    readonly #cloudIndex = new DefaultObservableValue<ReadonlyArray<PresetMeta>>([])
-    // the presets members shared on the openDAW Community, while this studio is connected to it
+    // the presets members shared on the openDAW Community
     readonly #communityIndex = new DefaultObservableValue<ReadonlyArray<PresetMeta>>([])
-    readonly #cloudReady: Promise<void>
     readonly #cursors = new Map<string, PresetIdentity>()
 
     constructor(readonly service: StudioService) {
         PresetStorage.readIndex().catch(reason => console.warn("PresetStorage.readIndex failed", reason))
-        this.#cloudReady = OpenPresetAPI.get().list().then(
-            value => {this.#cloudIndex.setValue(value)},
-            reason => {console.warn("OpenPresetAPI.list failed", reason)})
         CommunityConnection.current.catchupAndSubscribe(() => this.refreshCommunity())
     }
 
     // asks the community again (the list is a minute old at most): connected with the token, else anonymously (founder,
     // 2026-12-17: every studio shows what members shared)
-    refreshCommunity(): void {
+    refreshCommunity(): Promise<void> {
         const connection = CommunityConnection.current.unwrapOrNull()
-        CommunityPresetAPI.get().list(connection).then(presets => {
+        return CommunityPresetAPI.get().list(connection).then(presets => {
             if (CommunityConnection.current.unwrapOrNull()?.token === connection?.token) {this.#communityIndex.setValue(presets)}
         })
     }
@@ -122,21 +116,14 @@ export class PresetService {
 
     get project(): Project {return this.service.project}
 
-    // Live observable of cloud presets (populated once OpenPresetAPI.list resolves).
-    get cloudIndex(): ObservableValue<ReadonlyArray<PresetMeta>> {return this.#cloudIndex}
-
     // Live observable of user presets (delegates to PresetStorage's singleton).
     get userIndex(): ObservableValue<ReadonlyArray<PresetMeta>> {return PresetStorage.observable()}
 
-    // Resolves once the cloud index has been fetched (or rejected).
-    get cloudReady(): Promise<void> {return this.#cloudReady}
-
-    // Merged user + cloud snapshot tagged with source.
+    // Merged user + community snapshot tagged with source.
     presets(): ReadonlyArray<PresetEntry> {
         const user = this.userIndex.getValue().map(meta => ({...meta, source: "user"} as PresetEntry))
-        const cloud = this.#cloudIndex.getValue().map(meta => ({...meta, source: "stock"} as PresetEntry))
         const community = this.#communityIndex.getValue().map(meta => ({...meta, source: "community"} as PresetEntry))
-        return [...user, ...cloud, ...community]
+        return [...user, ...community]
     }
 
     // Presets matching a single device (category + device key), ordered for a stable pager.
@@ -159,7 +146,7 @@ export class PresetService {
     }
 
     // Boolean signal for "does this device currently have any matching presets?".
-    // Recomputes when either the user or cloud index changes; subscriptions are
+    // Recomputes when either the user or community index changes; subscriptions are
     // bound to the supplied lifecycle.
     observePresetAvailability(category: PresetCategory,
                               deviceKey: string,
@@ -168,7 +155,6 @@ export class PresetService {
         const update = () => signal.setValue(this.hasPresetsFor(category, deviceKey))
         lifecycle.ownAll(
             this.userIndex.subscribe(update),
-            this.#cloudIndex.subscribe(update),
             this.#communityIndex.subscribe(update)
         )
         return signal
@@ -189,7 +175,7 @@ export class PresetService {
 
     // Per-device pager cursor. Keyed by slot, not box UUID, so it survives
     // in-place replacement. Value is `${source}:${uuid}` so a user preset and
-    // a stock preset that happen to share a UUID are tracked separately.
+    // a community preset that happen to share a UUID are tracked separately.
     cursorFor(adapter: DeviceBoxAdapter): Option<PresetIdentity> {
         const value = this.#cursors.get(cursorKeyFor(adapter))
         return isDefined(value) ? Option.wrap(value) : Option.None

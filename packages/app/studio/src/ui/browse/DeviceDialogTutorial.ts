@@ -30,11 +30,15 @@ export namespace DeviceDialogTutorial {
     const isNamesake = (entry: DeviceEntry, {name}: TutorialPlugin): boolean =>
         isOdplug(entry) && entry.name.toLowerCase() === name.toLowerCase()
 
+    // a member's preset may have the same name
+    const isOpendawPreset = ({kind, preset}: DeviceEntry): boolean => kind === "community-preset"
+        && preset.mapOr(({authorUrl}) => isDefined(authorUrl) && authorUrl.endsWith("/@opendaw"), false)
+
     const isItem = (entry: DeviceEntry, {key, preset, plugin, script}: DeviceBrowserItem): boolean => {
         if (isDefined(plugin)) {return isPlugin(entry, plugin) || isNamesake(entry, plugin)}
         if (entry.deviceKey !== key) {return false}
         if (isDefined(script)) {return entry.key === `community-script:${script}`}
-        return isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device"
+        return isDefined(preset) ? isOpendawPreset(entry) && entry.name === preset : entry.kind === "device"
     }
 
     export const offer = (lifecycle: Lifecycle, {

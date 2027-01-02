@@ -225,7 +225,6 @@ export class Spotlight {
             wclaps.subscribe(refresh),
             samples.subscribe(refresh),
             presets.userIndex.subscribe(refresh),
-            presets.cloudIndex.subscribe(refresh),
             presets.communityIndex.subscribe(refresh),
             hasProfile ? service.project.userEditingManager.audioUnit.catchupAndSubscribe(refresh) : Terminable.Empty,
             Dragging.attach(element, ({target, clientX, clientY}) => {

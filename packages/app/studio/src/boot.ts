@@ -27,7 +27,7 @@ import {
     GlobalSoundfontLoaderManager,
     Workers
 } from "@opendaw/studio-core"
-import {OpenPresetAPI, OpenSampleAPI, OpenSoundfontAPI, WclapCatalog} from "@/opendaw-api"
+import {OpenSampleAPI, OpenSoundfontAPI, WclapCatalog} from "@/opendaw-api"
 import {testFeatures} from "@/features.ts"
 import {MissingFeature} from "@/ui/MissingFeature.tsx"
 import {UpdateMessage} from "@/ui/UpdateMessage.tsx"
@@ -167,7 +167,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         samples: () => Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])
             .then(([openDAW, community]) => [...openDAW, ...community]),
         soundfonts: () => OpenSoundfontAPI.get().all(),
-        presets: () => OpenPresetAPI.get().list()
+        presets: () => Promise.resolve([])
     })
     WclapCatalog.get().tree().finally()
     const chainedSampleProvider = new ChainedSampleProvider({

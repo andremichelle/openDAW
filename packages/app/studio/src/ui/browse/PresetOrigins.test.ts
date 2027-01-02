@@ -23,7 +23,7 @@ describe("PresetOrigins", () => {
         edit()
         boxGraph.endTransaction()
     }
-    const place = (uuid: UUID.String, source: "user" | "stock"): WerkstattDeviceBox => {
+    const place = (uuid: UUID.String, source: "user" | "community"): WerkstattDeviceBox => {
         const id = UUID.generate()
         PresetOrigins.placing(boxGraph, {uuid, source}, () => modify(() =>
             WerkstattDeviceBox.create(boxGraph, id, box => box.host.refer(primaryAudioUnitBox.audioEffects))))
@@ -42,8 +42,8 @@ describe("PresetOrigins", () => {
         expect(nameOf(box, [meta(first, "Renamed")])).toBe("Renamed")
         expect(nameOf(box, [])).toBeUndefined()
     })
-    it("takes nothing from a stock preset, nor from one of another kind", () => {
-        expect(nameOf(place(first, "stock"))).toBeUndefined()
+    it("takes nothing from a shared preset, nor from one of another kind", () => {
+        expect(nameOf(place(first, "community"))).toBeUndefined()
         expect(nameOf(place(chain, "user"))).toBeUndefined()
     })
     it("goes with the last save, a chain saved meanwhile does not hide it", () => {

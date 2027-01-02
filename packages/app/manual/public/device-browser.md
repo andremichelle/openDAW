@@ -42,9 +42,9 @@ hear what the effect does.
 
 The toggles above the list choose what is shown:
 
-* **Community folder** shows what members share on the [openDAW Community](https://opendaw.community): presets, scripts
+* **Community folder** shows what members and openDAW share on the [openDAW Community](https://opendaw.community): presets, scripts
   and plugins
-* **Cloud folder** shows what comes from openDAW: stock presets, cloud WebCLAP plugins and the soundfont library
+* **Cloud folder** shows what comes from openDAW: cloud WebCLAP plugins and the soundfont library
 * **User folder** shows what is stored on this device: your presets, imported WebCLAP plugins and imported soundfonts
 * **Folder**, **Code**, **WebCLAP** and **SF** show or hide presets, community scripts, WebCLAP plugins and
   soundfonts. Stock devices and installed odPlugs are always listed.

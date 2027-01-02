@@ -11,7 +11,7 @@ import type {PresetService} from "@/ui/browse/PresetService"
 // user saved and those shared with everybody, then those the plugin brings along. The plugin's are in no list of the PresetService, so neither the Device Browser
 // nor the Spotlight shows them. Each one is one undo step
 export namespace PluginPresetChoice {
-    type Saved = Pick<PresetService, "presetsFor" | "applyPresetTo" | "beforePreset" | "clearCursor" | "userIndex" | "cloudIndex" | "communityIndex">
+    type Saved = Pick<PresetService, "presetsFor" | "applyPresetTo" | "beforePreset" | "clearCursor" | "userIndex" | "communityIndex">
 
     export type Construct = { readonly project: Project, readonly presets: Saved, readonly adapter: DeviceBoxAdapter, readonly box: DeviceSchemaBox }
 
@@ -144,7 +144,7 @@ export namespace PluginPresetChoice {
                 }
             }),
             notifier.subscribe(other => {if (other === box) {deferred.request()}}),
-            ...[presets.userIndex, presets.cloudIndex, presets.communityIndex].map(index => index.subscribe(() => deferred.request())),
+            ...[presets.userIndex, presets.communityIndex].map(index => index.subscribe(() => deferred.request())),
             deferred)
     }
 }

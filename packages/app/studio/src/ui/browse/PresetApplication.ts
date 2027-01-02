@@ -1,9 +1,8 @@
-import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioUnitGroups, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
 import {AudioUnitInsertion, InstrumentPresetKey, PluginFactories, PluginLoader, PluginPackages, PluginTravel, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
-import {OpenPresetAPI} from "@/opendaw-api"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {PresetOrigins} from "@/ui/browse/PresetOrigins"
 import {CommunityConnection} from "@/community/CommunityConnection"
@@ -58,26 +57,8 @@ export namespace PresetApplication {
         return loaded.nonEmpty() ? loaded : Errors.warn(`The plugin ${ref.pluginId} is not installed`)
     })
 
-    export const loadBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> => {
-        if (source === "user") {return PresetStorage.load(UUID.parse(uuid)).then(bytes => withPlugins(bytes))}
-        if (source === "community") {return loadCommunity(uuid).then(bytes => withPlugins(bytes))}
-        const progress = new DefaultObservableValue(0.0)
-        const controller = new AbortController()
-        const dialog = RuntimeNotifier.progress({
-            headline: "Downloading Preset",
-            progress,
-            cancel: () => controller.abort()
-        })
-        return OpenPresetAPI.get().load(UUID.parse(uuid), value => progress.setValue(value), controller.signal)
-            .then(bytes => withPlugins(bytes))
-            .finally(() => dialog.terminate())
-    }
-
-    // without a progress dialog
-    export const fetchBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> =>
-        (source === "user" ? PresetStorage.load(UUID.parse(uuid))
-            : source === "community" ? loadCommunity(uuid)
-                : OpenPresetAPI.get().load(UUID.parse(uuid))).then(bytes => withPlugins(bytes))
+    export const loadBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> =>
+        (source === "user" ? PresetStorage.load(UUID.parse(uuid)) : loadCommunity(uuid)).then(bytes => withPlugins(bytes))
 
     export const createNewAudioUnitFromRack = async (service: StudioService,
                                                      uuid: UUID.String,
