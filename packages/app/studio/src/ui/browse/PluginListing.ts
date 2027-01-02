@@ -76,16 +76,16 @@ export namespace PluginListing {
         }
     }
 
-    const openDAW = async (): Promise<ReadonlyArray<Entry>> => {
-        const [{cloud}, stored, removed] = await Promise.all([WclapCatalog.get().trees(), WclapStorage.list(), WclapStorage.tombstones()])
-        return ofIndex(cloud, stored, removed)
-    }
-
-    const community = async (): Promise<ReadonlyArray<Entry>> => {
-        const [{plugins}, {community}, stored, removed, outdated] = await Promise.all([
+    const online = async (): Promise<ReadonlyArray<Entry>> => {
+        const [{plugins}, {cloud, community}, stored, removed, outdated] = await Promise.all([
             CommunityAPI.get().odplugs(), WclapCatalog.get().trees(), WclapStorage.list(), WclapStorage.tombstones(), OdplugUpdates.find()])
         const updates = new Map(outdated.map(update => [update.entry.id, update]))
-        return [...plugins.map(entry => ofOdplug(entry, updates)), ...ofIndex(community, stored, removed)]
+        const shared = new Set(WclapIndex.flatten(community).map(({uuid}) => uuid))
+        return [
+            ...plugins.map(entry => ofOdplug(entry, updates)),
+            ...ofIndex(community, stored, removed),
+            ...ofIndex(cloud, stored, removed).filter(({source}) => source.type !== "shared-wclap" || !shared.has(source.entry.uuid))
+        ]
     }
 
     const local = async (): Promise<ReadonlyArray<Entry>> => {
@@ -121,7 +121,6 @@ export namespace PluginListing {
     }
 
     export const load = async (location: AssetLocation): Promise<ReadonlyArray<Entry>> => {
-        const entries = location === AssetLocation.OpenDAW ? openDAW() : location === AssetLocation.Community ? community() : local()
-        return (await entries).toSorted(byName)
+        return (await (location === AssetLocation.Local ? local() : online())).toSorted(byName)
     }
 }

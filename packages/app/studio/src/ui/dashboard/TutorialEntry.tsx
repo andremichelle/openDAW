@@ -42,7 +42,11 @@ export const TutorialEntry = ({lifecycle, preview, name, author, description, pa
                     <span> by </span>
                     <span className="artist">{author}</span>
                 </div>
-                <div className="duration">{`${TutorialDuration.toString(minutes)}, ${parts === 1 ? "1 part" : `${parts} parts`}`}</div>
+                <div className="description">{description}</div>
+            </div>
+            <div className="extent">
+                <div className="duration">{TutorialDuration.toString(minutes)}</div>
+                <div className="parts">{parts === 1 ? "1 part" : `${parts} parts`}</div>
             </div>
         </div>
     )

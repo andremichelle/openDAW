@@ -47,7 +47,12 @@ describe("PluginListing", () => {
 
     it("lists both formats of the Community by name", async () => {
         expect(await states(AssetLocation.Community)).toEqual([["Chorus", "WebCLAP", "available"], ["Synth", "odPlug", "available"]])
-        expect(await states(AssetLocation.OpenDAW)).toEqual([])
+    })
+    it("adds what openDAW hosts, but neither a hidden plugin nor one the Community has too", async () => {
+        const hosted: WclapIndexEntry = {...wclap, uuid: Mine, name: "Stretch", plugins: [info("a.stretch", "Stretch")], supersedes: []}
+        const hidden: WclapIndexEntry = {...wclap, uuid: Older, name: "Gone", plugins: [info("a.gone", "Gone")], supersedes: [], hidden: true}
+        vi.spyOn(WclapCatalog.get(), "trees").mockResolvedValue({cloud: indexOf(hosted, hidden, wclap), community: indexOf(wclap)})
+        expect((await states(AssetLocation.Community)).map(([name]) => name)).toEqual(["Chorus", "Stretch", "Synth"])
     })
     it("tells installed and outdated apart, for both", async () => {
         stored(Older)

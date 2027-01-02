@@ -1,7 +1,8 @@
 import css from "./SampleBrowser.sass?inline"
-import {Arrays, Bytes, DefaultObservableValue, int, Lifecycle, MutableObservableOption} from "@opendaw/lib-std"
+import {Arrays, Bytes, DefaultObservableValue, int, Lifecycle, MutableObservableOption, TimeSpan} from "@opendaw/lib-std"
 import {createElement, LocalLink} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
+import {Promises} from "@opendaw/lib-runtime"
 import {SampleStorage} from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
 import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
@@ -39,9 +40,16 @@ type Construct = {
     fontSize?: string // em
 }
 
+const communityFolders = async (): Promise<ReadonlyArray<ResourceFolder<Sample>>> => {
+    const {status, value, error} = await Promises.tryCatch(Promises.timeout(CommunitySampleAPI.get().tree(), CommunityWait))
+    if (status === "resolved") {return value.folders.map(toResourceFolder("community"))}
+    console.warn("Community samples", error)
+    return Arrays.empty()
+}
+
 const location = new DefaultObservableValue(AssetLocation.OpenDAW)
-const LicenseNote = "Royalty-free, not licensed for redistribution"
-const CommunityNote = "Free for your music, each licence on opendaw.community"
+const LicenseNote = "Royalty-free, not licensed for redistribution. Folders with @ are from the Community, licences on opendaw.community"
+const CommunityWait = TimeSpan.seconds(3)
 const expandedKeys = new Set<string>()
 
 export const SampleBrowser = ({lifecycle, service, background, fontSize}: Construct) => {
@@ -59,16 +67,11 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
             {label: "Sec", align: "right"}
         ],
         // Structure comes from the published index and nowhere else.
-        fetchOnline: async () => ({
-            name: "",
-            folders: (await OpenSampleAPI.get().tree()).folders.map(toResourceFolder("openDAW")),
-            items: []
-        }),
-        fetchCommunity: async () => ({
-            name: "",
-            folders: (await CommunitySampleAPI.get().tree()).folders.map(toResourceFolder("community")),
-            items: []
-        }),
+        fetchOnline: async () => {
+            const [{folders}, community] = await Promise.all([OpenSampleAPI.get().tree(), communityFolders()])
+            return {name: "", folders: [...folders.map(toResourceFolder("openDAW")), ...community], items: []}
+        },
+        includesCommunity: true,
         fetchLocal: async () => {
             const [openDAW, community, local] = await Promise.all([OpenSampleAPI.get().all(),
                 CommunitySampleAPI.get().all(),
@@ -113,13 +116,9 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
         ),
         footer: ({lifecycle: footerLifecycle}) => (
             <div className="footer">
-                <span className="license"
-                      onInit={element => footerLifecycle.own(location.catchupAndSubscribe(owner => {
-                          const note = owner.getValue() === AssetLocation.Community ? CommunityNote : LicenseNote
-                          element.textContent = note
-                          element.title = note
-                          element.classList.toggle("hidden", owner.getValue() === AssetLocation.Local)
-                      }))}/>
+                <span className="license" title={LicenseNote}
+                      onInit={element => footerLifecycle.own(location.catchupAndSubscribe(owner =>
+                          element.classList.toggle("hidden", owner.getValue() === AssetLocation.Local)))}>{LicenseNote}</span>
                 <LocalLink href="/storage" className="stored">
                     <span onInit={element => footerLifecycle.own(storedSize.catchupAndSubscribe(option =>
                         element.textContent = option.match({

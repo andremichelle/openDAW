@@ -1,37 +1,59 @@
-@use "entry" as *
 @use "play-button" as *
 
 component
-  +entry
-  min-height: 32px
-  max-height: 32px
-  height: 32px
-  padding: 2px 5px
+  display: grid
+  grid-template-columns: auto minmax(0, 1fr) auto
+  align-items: center
+  column-gap: 0.75em
+  padding: 6px 8px
+  border-radius: 5px
+  font-size: 13px
+  cursor: pointer
+
+  &:hover
+    background-color: rgba(white, 0.03)
+
+  > button.play
+    +play-button
+    width: 20px
+    height: 20px
+    font-size: 10px
 
   > div.meta
-    min-width: 0
-    flex-direction: row
-    align-items: center
-    column-gap: 1em
-    padding: 0
+    display: grid
+    row-gap: 2px
 
     > div.title
-      flex: 1
+      display: flex
+      column-gap: 0.25em
       min-width: 0
       white-space: nowrap
 
       > span.name
         overflow: hidden
         text-overflow: ellipsis
+        color: var(--color-orange)
 
       > span.artist
-        flex: none
+        color: var(--color-green)
+
+    > div.description
+      overflow: hidden
+      text-overflow: ellipsis
+      white-space: nowrap
+      font-size: 12px
+      color: var(--color-shadow)
+
+  > div.extent
+    display: grid
+    row-gap: 2px
+    margin-left: 1em
+    text-align: right
+    white-space: nowrap
+    font-size: 12px
 
     > div.duration
-      flex: none
+      color: var(--color-blue)
 
-  > button.play
-    +play-button
-    flex: none
-    margin: 0 1px
-    pointer-events: auto
+    > div.parts
+      color: var(--color-cream)

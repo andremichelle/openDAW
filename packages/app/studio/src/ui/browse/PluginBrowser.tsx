@@ -22,18 +22,12 @@ type Construct = {
     service: StudioService
 }
 
-const EmptyTexts: Readonly<Record<AssetLocation, string>> = {
-    [AssetLocation.OpenDAW]: "No plugins published yet.",
-    [AssetLocation.Community]: "No plugins shared on the openDAW Community yet.",
-    [AssetLocation.Local]: "No plugins on this device."
-}
-
 // kept for the session
 const location = new DefaultObservableValue<AssetLocation>(AssetLocation.Community)
 
 const textOf = (text: string): string => text.length > 0 ? text : "-"
 
-// The plugins of both formats: those of the openDAW cloud and the Community, installed at a click, and those on this device,
+// The plugins of both formats: those of the openDAW cloud and the Community in one list, installed at a click, and those on this device,
 // removed from their context menu
 export const PluginBrowser = ({lifecycle, service}: Construct) => {
     const entries: HTMLElement = (
@@ -83,7 +77,7 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
     const render = (): void => {
         rows.terminate()
         replaceChildren(entries, loaded.entries.length === 0
-            ? <div className="empty">{EmptyTexts[location.getValue()]}</div>
+            ? <div className="empty">{location.getValue() === AssetLocation.Local ? "No plugins on this device." : "No plugins shared yet."}</div>
             : PluginListing.search(loaded.entries, filter.getValue()).map(renderRow))
     }
     const loads = {generation: 0}
@@ -112,8 +106,7 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
         <div className={className}>
             <div className="filter">
                 <RadioGroup lifecycle={lifecycle} model={location} elements={[
-                    {value: AssetLocation.OpenDAW, element: <Icon symbol={IconSymbol.CloudFolder}/>, tooltip: "Plugins hosted by openDAW"},
-                    {value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>, tooltip: "Plugins shared on the openDAW Community"},
+                    {value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>, tooltip: "Plugins from openDAW and the Community"},
                     {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "Plugins on this device"}
                 ]} appearance={{framed: true, landscape: true}}/>
                 <SearchInput lifecycle={lifecycle} model={filter} style={{gridColumn: "1 / -1"}}/>

@@ -111,10 +111,6 @@ export const ResourceBrowser = <T, >({
             <Await
                 factory={async (): Promise<Loaded<T>> => {
                     loaded.clear()
-                    const fetchCommunity = config.fetchCommunity
-                    if (location.getValue() === AssetLocation.Community && isDefined(fetchCommunity)) {
-                        return {root: await fetchCommunity(), tree: Option.None}
-                    }
                     if (location.getValue() !== AssetLocation.Local) {
                         return {root: await config.fetchOnline(), tree: Option.None}
                     }
@@ -349,29 +345,24 @@ export const ResourceBrowser = <T, >({
         )
     }
     const reload = (): void => replaceChildren(content, render())
-    const locationsLifeSpan = lifecycle.own(new Terminator())
-    const locations: HTMLDivElement = <div className="locations"/>
-    const renderLocations = (showCommunity: boolean): void => {
-        locationsLifeSpan.terminate()
-        replaceChildren(locations,
-            <RadioGroup lifecycle={locationsLifeSpan} model={location} elements={[
+    const locations: HTMLDivElement = (
+        <div className="locations">
+            <RadioGroup lifecycle={lifecycle} model={location} elements={[
                 {
                     value: AssetLocation.OpenDAW,
-                    element: <Icon symbol={IconSymbol.CloudFolder}/>,
-                    tooltip: `Online ${config.name.toLowerCase()}`
+                    element: <Icon symbol={config.includesCommunity === true ? IconSymbol.CommunityFolder : IconSymbol.CloudFolder}/>,
+                    tooltip: config.includesCommunity === true
+                        ? `${Strings.capitalize(config.name)} from openDAW and the Community`
+                        : `Online ${config.name.toLowerCase()}`
                 },
-                ...(showCommunity ? [{
-                    value: AssetLocation.Community,
-                    element: <Icon symbol={IconSymbol.CommunityFolder}/>,
-                    tooltip: `${config.name.charAt(0).toUpperCase()}${config.name.slice(1)} shared on the openDAW community`
-                }] : []),
                 {
                     value: AssetLocation.Local,
                     element: <Icon symbol={IconSymbol.UserFolder}/>,
                     tooltip: `Locally stored ${config.name.toLowerCase()}`
                 }
-            ]} appearance={{framed: true, landscape: true}}/>)
-    }
+            ]} appearance={{framed: true, landscape: true}}/>
+        </div>
+    )
     const element: Element = (
         <div className={Html.buildClassList(className, background && "background")} tabIndex={-1} style={{fontSize}}>
             <div className="filter">
@@ -390,8 +381,6 @@ export const ResourceBrowser = <T, >({
             {config.footer?.({lifecycle, service})}
         </div>
     )
-    // Community in every studio, connected or not (founder, 2026-12-17)
-    renderLocations(isDefined(config.fetchCommunity))
     reload()
     lifecycle.ownAll(
         location.subscribe(() => reload()),
