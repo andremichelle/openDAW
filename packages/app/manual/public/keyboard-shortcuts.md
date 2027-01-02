@@ -18,6 +18,8 @@ Press Shift+Enter or ⌘+F to open the [Spotlight](/manuals/spotlight), the quic
 * Hold Shift while moving or resizing a region to disable snapping
 * Press ⌥ while dragging a region to keep it on its track
 * Press Esc while dragging to cancel
+* Drag a region below the last track to create a new track with the same instrument
+* Drag an audio region onto a sample slot (Playfield pad, Nano, Sampler) to load the part it plays
 * Hold Shift and scroll wheel to zoom horizontally
 * Hold ⌥ and click to cut a region
 * Hold ⌥+Shift and click to cut a region without consolidating
