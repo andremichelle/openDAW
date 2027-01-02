@@ -37,16 +37,14 @@ export const CommunityPluginCard = ({lifecycle, plugin, listing}: Construct) => 
             <div className="picture" title={`${name} on the openDAW Community`} onclick={openPage}>
                 {isNotNull(imageUrl) && <img src={imageUrl} alt="" crossOrigin="anonymous" draggable={false}/>}
             </div>
-            <div className="head">
-                <div className="title">
-                    <span className="name" onclick={openPage}>{name}</span>
-                    <span className="by"> by </span>
-                    <MemberName name={author} color={authorColor}/>
-                </div>
-                {button}
+            <div className="title">
+                <span className="name" onclick={openPage}>{name}</span>
+                <span className="by"> by </span>
+                <MemberName name={author} color={authorColor}/>
             </div>
             {kind}
             <div className="description" title={description}>{description}</div>
+            {button}
         </div>
     )
 }

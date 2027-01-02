@@ -18,6 +18,10 @@ component
     &:hover
       color: var(--color-blue)
 
+  h3
+    +tab-title
+    color: var(--color-orange)
+
   > .content
     flex: none
     display: flex
@@ -26,6 +30,9 @@ component
 
     > .note
       margin: 0
+
+    > section:not(.contest) > h3
+      margin-bottom: 0.5em
 
     > section.contest
       display: flex
@@ -41,15 +48,15 @@ component
 
     > section > .demos
       display: grid
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr))
-      gap: 4px 16px
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr))
+      gap: 8px 12px
 
       > .demo
         min-width: 0
         padding: 4px
         margin-left: -4px
         display: grid
-        grid-template-columns: 40px minmax(0, 1fr) auto
+        grid-template-columns: 60px minmax(0, 1fr)
         column-gap: 10px
         align-items: center
         border-radius: 5px
@@ -59,8 +66,8 @@ component
 
         > .art
           position: relative
-          width: 40px
-          height: 40px
+          width: 60px
+          height: 60px
 
           > .cover
             display: block
@@ -74,7 +81,7 @@ component
           > button.play
             +play-button
             position: absolute
-            inset: 6px
+            inset: 16px
             opacity: 0
 
             &.playing, &:focus-visible
@@ -90,7 +97,7 @@ component
           min-width: 0
           display: flex
           flex-direction: column
-          row-gap: 4px
+          row-gap: 3px
 
           > .name, > .artist
             overflow: hidden
@@ -100,11 +107,13 @@ component
           > .name:not(:hover)
             color: white
 
-        > button.open
-          +framed-button
+          > button.open
+            +framed-button
+            margin-top: 1px
+            padding: 0 8px
 
     > section > .plugins
       display: grid
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr))
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr))
       gap: 28px
       padding: 8px

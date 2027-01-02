@@ -1,7 +1,7 @@
 @use "tokens" as *
 @use "framed-button" as *
 
-$picture-height: 112px
+$picture-height: 104px
 $corner: 6px
 $out: 8px
 
@@ -47,32 +47,20 @@ component
       width: auto
       max-width: none
 
-  > .head
-    display: flex
-    align-items: center
-    column-gap: 0.5em
+  > .title
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
 
-    > .title
-      flex: 1
-      min-width: 0
-      overflow: hidden
-      text-overflow: ellipsis
-      white-space: nowrap
+    > .name
+      color: white
+      cursor: pointer
 
-      > .name
-        color: white
-        cursor: pointer
+      &:hover
+        color: var(--color-blue)
 
-        &:hover
-          color: var(--color-blue)
-
-      > .by
-        color: var(--color-shadow)
-
-    > button
-      flex: none
-      +framed-button
-      min-width: 6em
+    > .by
+      color: var(--color-shadow)
 
   > .kind
     height: 1.2em
@@ -100,3 +88,8 @@ component
     overflow: hidden
     overflow-wrap: anywhere
     color: var(--color-shadow)
+
+  > button
+    +framed-button
+    min-width: 6em
+    margin-top: 2px

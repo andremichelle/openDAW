@@ -8,7 +8,6 @@ import {ThreeDots} from "@/ui/spinner/ThreeDots"
 import {StudioService} from "@/service/StudioService"
 import {CommunityDashboardAPI} from "@/community/CommunityDashboardAPI"
 import {DemoProjects} from "@/ui/dashboard/DemoProjects"
-import {SectionLabel} from "@/ui/dashboard/SectionLabel"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {PluginListing} from "@/ui/browse/PluginListing"
 import {CommunityPluginCard} from "@/ui/dashboard/CommunityPluginCard"
@@ -105,8 +104,8 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
                 <div className="name link" title={`${track.title} on the openDAW Community`}
                      onclick={() => openPage(track.url)}>{track.title}</div>
                 <div className="artist"><MemberName name={track.artist} color={track.artistColor}/></div>
+                {isNotNull(track.bundleUrl) && openButton(track.bundleUrl)}
             </div>
-            {isNotNull(track.bundleUrl) && openButton(track.bundleUrl)}
         </div>
     )
     const drawn = lifecycle.own(new Terminator())
@@ -116,18 +115,18 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
         view.contests.forEach(contest => parts.push(
             <section className="contest link" title="The contest on the openDAW Community"
                      onclick={() => openPage(contest.url)}>
-                <SectionLabel title="Contest"/>
+                <h3>Contest</h3>
                 <span className="title">{contest.title}</span>
                 <span className="when">{closesIn(contest.closesAt)}</span>
             </section>
         ))
         if (view.demos.length > 0) {
-            parts.push(<section><SectionLabel title="Demo tracks"/><div className="demos">{view.demos.map(demoRow)}</div></section>)
+            parts.push(<section><h3>Demo Tracks</h3><div className="demos">{view.demos.map(demoRow)}</div></section>)
         }
         if (view.plugins.length > 0) {
             parts.push(
                 <section>
-                    <SectionLabel title="New plugins"/>
+                    <h3>New Plugins</h3>
                     <div className="plugins">{view.plugins.map(plugin =>
                         <CommunityPluginCard lifecycle={drawn} plugin={plugin} listing={listing}/>)}</div>
                 </section>

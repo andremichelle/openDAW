@@ -1,32 +1,27 @@
 @use "tokens" as *
 
 component
-  display: flex
-  flex-direction: column
-  row-gap: 3em
+  display: grid
+  grid-template-columns: repeat(5, minmax(0, 1fr))
+  gap: 1.75em $col-gap
 
-  > section > .tiles
-    margin-top: $label-gap
-    display: grid
-    grid-template-columns: repeat(5, minmax(0, 1fr))
-    gap: 2em $col-gap
+  @media (max-width: 900px)
+    grid-template-columns: repeat(3, minmax(0, 1fr))
 
-    @media (max-width: 900px)
-      grid-template-columns: repeat(3, minmax(0, 1fr))
-
-    @media (max-width: 600px)
-      grid-template-columns: minmax(0, 1fr)
+  @media (max-width: 600px)
+    grid-template-columns: minmax(0, 1fr)
 
   .tile
-    display: flex
-    flex-direction: column
-    row-gap: 0.5em
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr)
+    align-content: start
+    align-items: center
+    gap: 0.5625em 0.75em
     cursor: pointer
 
     > .tile-icon
       width: 36px
       height: 36px
-      margin-bottom: 0.25em
       display: grid
       place-items: center
       border-radius: 999px
@@ -42,7 +37,8 @@ component
       font-size: $fs-l
 
     > .tile-text
-      font-size: $fs-m
+      grid-column: 1 / -1
+      font-size: 13px
       line-height: 1.5
       color: var(--color-shadow)
 

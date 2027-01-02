@@ -38,7 +38,7 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
             <div className="main">
                 <section>
                     <header><h2>Your Computer</h2></header>
-                    <p>Your projects are saved on your computer, in this browser.<br/>
+                    <p>Your projects are saved privately on your computer.<br/>
                         They are only uploaded when you share them or back them up.</p>
                     <div className="panel"><Resources lifecycle={lifecycle} service={service}/></div>
                 </section>
