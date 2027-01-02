@@ -3,7 +3,6 @@ import {Bytes, DefaultObservableValue, Lifecycle, Terminator} from "@opendaw/lib
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {PluginManifest} from "@opendaw/studio-adapters"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {Button, RadioGroup} from "@opendaw/plugin-ui"
 import {StudioService} from "@/service/StudioService"
@@ -22,8 +21,6 @@ type Construct = {
     lifecycle: Lifecycle
     service: StudioService
 }
-
-const KindLabels: Readonly<Record<PluginManifest["kind"], string>> = {"instrument": "Instrument", "audio-effect": "Audio Effect", "midi-effect": "MIDI Effect"}
 
 const EmptyTexts: Readonly<Record<AssetLocation, string>> = {
     [AssetLocation.OpenDAW]: "No plugins published yet.",
@@ -45,14 +42,6 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
     const rows = lifecycle.own(new Terminator())
     const filter = new DefaultObservableValue("")
     const loaded: { entries: ReadonlyArray<PluginListing.Entry> } = {entries: []}
-    const install = ({source}: PluginListing.Entry): Promise<void> => {
-        switch (source.type) {
-            case "shared-odplug": return PluginInstalls.installFromCommunity(source.entry)
-            case "shared-wclap": return PluginInstalls.installWclap(source.entry)
-            case "stored-odplug":
-            case "stored-wclap": return Promise.resolve()
-        }
-    }
     const remove = async ({source, bundle, name, format}: PluginListing.Entry): Promise<void> => {
         if (source.type !== "stored-odplug" && source.type !== "stored-wclap") {return}
         const removed = await PluginRemoval.run(service, {format, id: source.id, name: format === "WebCLAP" ? bundle : name})
@@ -68,10 +57,10 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
                  title={state === "installed" && !stored ? `${description}\n\nInstalled` : description}
                  onclick={(event: MouseEvent) => {
                      if (!installable || event.target instanceof HTMLAnchorElement) {return}
-                     install(entry).catch(console.warn)
+                     PluginInstalls.installListed(entry).catch(console.warn)
                  }}>
                 <span className="name"><Icon symbol={icon}/><span>{name}</span></span>
-                <span>{kind.mapOr(kind => KindLabels[kind], "-")}</span>
+                <span>{kind.mapOr(kind => PluginListing.KindLabels[kind], "-")}</span>
                 <span>{format}</span>
                 <span>{link.length > 0
                     ? <a href={link} target="_blank" rel="noopener" title={link}>{textOf(vendor)}</a>
@@ -84,7 +73,7 @@ export const PluginBrowser = ({lifecycle, service}: Construct) => {
         rows.own(ContextMenu.subscribe(element, collector => collector.addItems(
             MenuItem.header({label: format === "WebCLAP" ? bundle : name, icon, color: Colors.blue}),
             MenuItem.default({label: state === "outdated" ? "Update Plugin" : "Install Plugin", icon: IconSymbol.Add, hidden: !installable})
-                .setTriggerProcedure(() => install(entry).catch(console.warn)),
+                .setTriggerProcedure(() => PluginInstalls.installListed(entry).catch(console.warn)),
             MenuItem.default({label: "Open Page", icon: IconSymbol.CommunityFolder, hidden: link.length === 0})
                 .setTriggerProcedure(() => window.open(link, "_blank", "noopener")),
             MenuItem.default({label: "Remove Plugin…", icon: IconSymbol.Delete, hidden: !stored})

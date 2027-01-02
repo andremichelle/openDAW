@@ -9,6 +9,7 @@ import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 import {WclapIndexEntry} from "@/opendaw-api/WclapIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {WclapUpdates} from "@/service/WclapUpdates"
+import type {PluginListing} from "@/ui/browse/PluginListing"
 
 // plugins from outside: installed from an .odplug after a warning, kept for the next start, removed by the user
 export namespace PluginInstalls {
@@ -104,6 +105,15 @@ export namespace PluginInstalls {
             headline: update ? "Plugin Updated" : "Plugin Installed",
             message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
         })
+    }
+
+    export const installListed = ({source}: PluginListing.Entry): Promise<void> => {
+        switch (source.type) {
+            case "shared-odplug": return installFromCommunity(source.entry)
+            case "shared-wclap": return installWclap(source.entry)
+            case "stored-odplug":
+            case "stored-wclap": return Promise.resolve()
+        }
     }
 
     // with a progress dialog, which can cancel it

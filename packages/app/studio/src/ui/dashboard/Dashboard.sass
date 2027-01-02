@@ -62,43 +62,74 @@ component
       margin: 1.5em auto 2em auto
       display: grid
       grid-template-columns: repeat(2, minmax(0, 1fr))
-      align-items: start
-      column-gap: $col-gap
-      row-gap: 3em
+      column-gap: 2em
+      row-gap: 2px
 
-      > .panel
+      > section
         min-width: 0
-        display: flex
-        flex-direction: column
-        row-gap: 2.5em
+        display: grid
+        grid-template-columns: minmax(0, 1fr)
+        grid-template-rows: subgrid
+        grid-row: span 3
 
-        > .work
-          height: clamp(240px, 36dvh, 450px)
+        > header
+          display: flex
+          align-items: center
+          column-gap: 0.75em
+          height: 1.75em
+
+          > h2
+            margin: 0
+            font-size: 18px
+            font-weight: normal
+            color: var(--color-green)
+
+          > .new
+            padding: 1px 4px
+            border-radius: 2px
+            font-size: $fs-s
+            letter-spacing: 0.06em
+            color: white
+            background-color: var(--color-red)
+
+          > a
+            margin-left: auto
+            font-size: $fs-m
+            text-decoration: none
+
+            &:hover
+              color: white
+
+        > p
+          margin: 0 0 1em 0
+          font-size: 13px
+          line-height: 1.5
+          text-wrap: balance
+          color: var(--color-cream)
+
+        > .panel
+          position: relative
+          height: clamp(340px, 50dvh, 560px)
+          box-sizing: border-box
+          padding: 14px
           display: flex
           flex-direction: column
-
-        > .people
-          display: grid
-          grid-template-columns: repeat(2, minmax(0, 1fr))
-          column-gap: $col-gap
-
-          .sponsors
-            grid-template-columns: repeat(auto-fill, 32px)
-            gap: 4px
-
-            > a > img
-              width: 32px
-              height: 32px
+          border-radius: 8px
+          background: linear-gradient(-45deg, rgba(white, 0.01), rgba(white, 0.03))
+          box-shadow: 0 0 1px 0 rgba(white, 0.25) inset, 0 6px 12px 0 rgba(black, 0.1)
 
       @media (max-width: 720px)
         grid-template-columns: minmax(0, 1fr)
+
+        > section + section
+          margin-top: 2em
 
     > .rail
       flex: none
       margin: 0 auto 3em auto
       display: grid
-      grid-template-columns: repeat(5, minmax(0, 1fr))
-      column-gap: $col-gap
+      grid-template-columns: repeat(6, minmax(0, 1fr))
+      column-gap: 2em
       row-gap: 2em
 
       @media (max-width: 900px)

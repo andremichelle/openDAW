@@ -1,0 +1,17 @@
+=framed-button
+  width: fit-content
+  padding: 2px 8px
+  border-radius: 0.25em
+  border: 0.5px solid var(--color-blue)
+  box-shadow: 0 0 3px -1px var(--color-blue)
+  background-color: color-mix(in srgb, var(--color-blue) 4%, transparent)
+  cursor: pointer
+  font: inherit
+  color: var(--color-blue)
+
+  &:hover
+    background-color: color-mix(in srgb, var(--color-blue) 9%, transparent)
+
+  &:disabled
+    opacity: 0.5
+    pointer-events: none

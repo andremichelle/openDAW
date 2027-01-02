@@ -1,0 +1,102 @@
+@use "tokens" as *
+@use "framed-button" as *
+
+$picture-height: 112px
+$corner: 6px
+$out: 8px
+
+component
+  --ink: linear-gradient(var(--color-shadow), var(--color-shadow))
+  position: relative
+  isolation: isolate
+  min-width: 0
+  display: flex
+  flex-direction: column
+  row-gap: 6px
+
+  &::before
+    content: ""
+    position: absolute
+    z-index: -1
+    inset: -$out
+    pointer-events: none
+    opacity: 0.45
+    background: var(--ink) left top / #{$corner} 1px, var(--ink) left top / 1px #{$corner}, var(--ink) right top / #{$corner} 1px, var(--ink) right top / 1px #{$corner}, var(--ink) left bottom / #{$corner} 1px, var(--ink) left bottom / 1px #{$corner}, var(--ink) right bottom / #{$corner} 1px, var(--ink) right bottom / 1px #{$corner}
+    background-repeat: no-repeat
+
+  &::after
+    content: ""
+    position: absolute
+    z-index: -1
+    inset: -$out
+    pointer-events: none
+    background: linear-gradient(rgba(white, 0.025) ($out + $picture-height), transparent)
+
+  > .picture
+    height: $picture-height
+    margin-bottom: 2px
+    overflow: auto hidden
+    overscroll-behavior-x: contain
+    scrollbar-width: none
+    border-radius: 1px
+    cursor: pointer
+
+    > img
+      display: block
+      height: $picture-height
+      width: auto
+      max-width: none
+
+  > .head
+    display: flex
+    align-items: center
+    column-gap: 0.5em
+
+    > .title
+      flex: 1
+      min-width: 0
+      overflow: hidden
+      text-overflow: ellipsis
+      white-space: nowrap
+
+      > .name
+        color: white
+        cursor: pointer
+
+        &:hover
+          color: var(--color-blue)
+
+      > .by
+        color: var(--color-shadow)
+
+    > button
+      flex: none
+      +framed-button
+      min-width: 6em
+
+  > .kind
+    height: 1.2em
+    line-height: 1.2
+    font-size: $fs-s
+    letter-spacing: 0.03em
+    text-transform: uppercase
+    color: var(--color-shadow)
+
+    > .instrument
+      color: var(--color-green)
+
+    > .audio-effect
+      color: var(--color-blue)
+
+    > .midi-effect
+      color: var(--color-orange)
+
+  > .description
+    height: 2.8em
+    line-height: 1.4
+    display: -webkit-box
+    -webkit-box-orient: vertical
+    -webkit-line-clamp: 2
+    overflow: hidden
+    overflow-wrap: anywhere
+    color: var(--color-shadow)

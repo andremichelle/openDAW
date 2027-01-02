@@ -12,7 +12,6 @@ import {PluginBrowser} from "@/ui/browse/PluginBrowser"
 import {StudioService} from "@/service/StudioService"
 import {RadioGroup} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
-import {DemoProjectsList} from "@/ui/dashboard/DemoProjectsList"
 import {TutorialsList} from "@/ui/dashboard/TutorialsList"
 import {UpdateBubble} from "@/ui/dashboard/UpdateBubble"
 import {PluginUpdateDialog} from "@/ui/PluginUpdateDialog"
@@ -20,7 +19,7 @@ import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 
 const className = Html.adoptStyleSheet(css, "Resources")
 
-const enum Scope { Projects, Templates, Tutorials, Demos, Samples, Soundfonts, Plugins }
+const enum Scope { Projects, Templates, Tutorials, Samples, Soundfonts, Plugins }
 
 type Construct = {
     lifecycle: Lifecycle
@@ -40,7 +39,6 @@ export const Resources = ({lifecycle, service}: Construct) => {
                             {value: Scope.Projects, element: (<h3>Projects</h3>)},
                             {value: Scope.Templates, element: (<h3>Templates</h3>)},
                             {value: Scope.Tutorials, element: (<h3>Tutorials</h3>)},
-                            {value: Scope.Demos, element: (<h3>Demos</h3>)},
                             {value: Scope.Samples, element: (<h3>Samples</h3>)},
                             {value: Scope.Soundfonts, element: (<h3>Soundfonts</h3>)},
                             {value: Scope.Plugins, element: (
@@ -73,9 +71,8 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                                         })
                                                     }
                                                 }}
-                                                empty={<div className="empty-cta"
-                                                            onclick={() => scope.setValue(Scope.Demos)}>
-                                                    No projects yet. Start with a demo project.
+                                                empty={<div className="no-projects">
+                                                    No projects yet. Start with a demo track from the Community.
                                                 </div>}/>
                             ))
                             break
@@ -112,11 +109,6 @@ export const Resources = ({lifecycle, service}: Construct) => {
                         case Scope.Tutorials:
                             replaceChildren(element, (
                                 <TutorialsList lifecycle={scopeLifeCycle} service={service}/>
-                            ))
-                            break
-                        case Scope.Demos:
-                            replaceChildren(element, (
-                                <DemoProjectsList lifecycle={scopeLifeCycle} service={service}/>
                             ))
                             break
                         case Scope.Samples:

@@ -30,6 +30,8 @@ export namespace PluginListing {
         readonly description: string, readonly icon: Option<string>, readonly state: State, readonly source: Source
     }
 
+    export const KindLabels: Readonly<Record<PluginManifest["kind"], string>> = {"instrument": "Instrument", "audio-effect": "Audio Effect", "midi-effect": "MIDI Effect"}
+
     const KindOfWclap: Readonly<Record<WclapDescriber.Kind, PluginManifest["kind"]>> = {
         "instrument": "instrument", "audio-effect": "audio-effect", "note-effect": "midi-effect"
     }

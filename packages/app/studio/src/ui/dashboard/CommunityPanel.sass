@@ -1,39 +1,16 @@
 @use "tokens" as *
 @use "play-button" as *
-
-// the studio's framed button (plugin-ui ButtonCheckboxRadio .framed), as the community draws every button
-@mixin framed-button
-  width: fit-content
-  padding: 2px 8px
-  border-radius: 0.25em
-  border: 0.5px solid var(--color-blue)
-  box-shadow: 0 0 3px -1px var(--color-blue)
-  background-color: color-mix(in srgb, var(--color-blue) 4%, transparent)
-  cursor: pointer
-  font: inherit
-  font-size: $fs-m
-  color: var(--color-blue)
-
-  &:hover
-    background-color: color-mix(in srgb, var(--color-blue) 9%, transparent)
+@use "framed-button" as *
 
 component
+  flex: 1
+  min-height: 0
   display: flex
   flex-direction: column
-  row-gap: 0.5em
-  font-size: 12px
-
-  // a member's name as the community draws it (main.sass .person, the studio look): dark on a band of their colour
-  .person
-    color: hsl(197, 10%, 9%)
-    background-image: linear-gradient(var(--person-mark), var(--person-mark))
-    background-size: 100% calc(1.1em + 2px)
-    background-position: 0 calc(50% + 0.09em)
-    background-repeat: no-repeat
-    box-decoration-break: clone
-    // wider than the community's 0.3em: at these smaller sizes 0.3em left the band too tight (founder, 2026-12-16)
-    padding: 0 0.45em
-    border-radius: 1px
+  padding-right: 10px
+  overflow: hidden auto
+  font-size: $fs-m
+  mask-image: linear-gradient(to bottom, transparent, black calc(1.5em * var(--fade-top, 0)), black calc(100% - 1.5em * var(--fade-bottom, 0)), transparent)
 
   .link
     cursor: pointer
@@ -41,75 +18,14 @@ component
     &:hover
       color: var(--color-blue)
 
-  > header
-    display: flex
-    align-items: baseline
-    justify-content: space-between
-    column-gap: 1em
-
-    > h3
-      margin: 0
-      font-size: $fs-l
-      color: var(--color-orange)
-
-      > .new
-        margin-left: 0.5em
-        padding: 1px 4px
-        border-radius: 2px
-        vertical-align: 0.15em
-        font-size: $fs-s
-        letter-spacing: 0.06em
-        color: white
-        background-color: var(--color-red)
-
-    // the way to the community (founder, 2026-12-16: blue, in place of a Learn more button)
-    > .source
-      color: var(--color-blue)
-
-      &:hover
-        color: white
-
-  > p.intro
-    margin: 0 0 1.5em 0
-    font-size: 13px
-    line-height: 1.4
-    color: var(--color-yellow)
-
   > .content
-    container-type: inline-size
+    flex: none
     display: flex
     flex-direction: column
     row-gap: 2em
 
-    > .waiting, > .note
-      margin: 8px 0 0 4px
-
-    .art
-      position: relative
-      flex: none
-
-      > .cover
-        display: block
-        width: 100%
-        aspect-ratio: 1/1
-        object-fit: cover
-        border-radius: 5px
-        background: var(--cover, var(--color-black))
-        box-shadow: 0 4px 4px 0 rgba(black, 0.25)
-        outline: 0.5px rgba(white, 0.12) solid
-
-      // the community's play button (TrackParts.sass, the studio look): a light disc with a dark icon, the same on
-      // every cover there and here
-      > button.play
-        position: absolute
-        left: 8px
-        bottom: 8px
-        +play-button
-
-    // the studio's framed button, as on the community (its look since 2026-12-16)
-    button.open
-      @include framed-button
-      margin-top: 6px
+    > .note
+      margin: 0
 
     > section.contest
       display: flex
@@ -123,38 +39,72 @@ component
       > .when
         color: var(--color-shadow)
 
-    > section.tracks > :first-child
-      color: var(--color-green)
+    > section > .demos
+      display: grid
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr))
+      gap: 4px 16px
 
-    > section
-      > .tiles
+      > .demo
+        min-width: 0
+        padding: 4px
+        margin-left: -4px
         display: grid
-        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr))
-        gap: 1.5em 1em
+        grid-template-columns: 40px minmax(0, 1fr) auto
+        column-gap: 10px
+        align-items: center
+        border-radius: 5px
 
-        > .tile
+        &:hover
+          background-color: rgba(white, 0.03)
+
+        > .art
+          position: relative
+          width: 40px
+          height: 40px
+
+          > .cover
+            display: block
+            width: 100%
+            height: 100%
+            object-fit: cover
+            border-radius: 3px
+            background: var(--cover, var(--color-black))
+            outline: 0.5px rgba(white, 0.12) solid
+
+          > button.play
+            +play-button
+            position: absolute
+            inset: 6px
+            opacity: 0
+
+            &.playing, &:focus-visible
+              opacity: 1
+
+            @media (hover: none)
+              opacity: 1
+
+        &:hover > .art > button.play
+          opacity: 1
+
+        > .text
           min-width: 0
           display: flex
           flex-direction: column
-          row-gap: 2px
-
-          > .art
-            margin-bottom: 6px
+          row-gap: 4px
 
           > .name, > .artist
             overflow: hidden
             text-overflow: ellipsis
             white-space: nowrap
 
-          // the name and the artist in one size, as on the community (founder, 2026-12-16)
-          > .name, > .artist
-            font-size: 12px
-
-          > .name
+          > .name:not(:hover)
             color: white
 
-          > .count
-            margin-top: 6px
-            padding: 2.5px 0
-            color: var(--color-shadow)
+        > button.open
+          +framed-button
 
+    > section > .plugins
+      display: grid
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr))
+      gap: 28px
+      padding: 8px

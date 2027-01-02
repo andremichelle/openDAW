@@ -1,9 +1,9 @@
-import {isNull, Nullable, Option, TimeSpan, tryCatch} from "@opendaw/lib-std"
+import {Arrays, isNull, Nullable, Option, TimeSpan, tryCatch} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {CommunityLink} from "@/community/CommunityLink"
 
-// The community on the Dashboard (opendaw-community plans/34): the staff picks, the open contests and the newest
-// tracks, in one public request that needs nobody's identity. The Dashboard draws at once and never
+// The community on the Dashboard (opendaw-community plans/34): the demo tracks, the newest plugins and the open
+// contests, in two public requests that need nobody's identity. The Dashboard draws at once and never
 // waits for it: the last answer is kept in this browser and shown first, the fresh one replaces it when it comes.
 export namespace CommunityDashboardAPI {
     export type Track = {
@@ -20,14 +20,21 @@ export namespace CommunityDashboardAPI {
         bundleUrl: Nullable<string>
     }
 
-    export type Playlist = { title: string, curator: string, curatorColor: string, url: string, coverUrl: Nullable<string>, trackCount: number }
-
     export type Contest = { title: string, url: string, closesAt: string }
 
+    export type Plugin = {
+        name: string
+        description: string
+        author: string
+        authorColor: string
+        url: string
+        imageUrl: Nullable<string>
+    }
+
     export type View = {
-        picks: { track: Nullable<Track>, playlist: Nullable<Playlist> }
+        demos: ReadonlyArray<Track>
+        plugins: ReadonlyArray<Plugin>
         contests: ReadonlyArray<Contest>
-        tracks: ReadonlyArray<Track>
     }
 
     export type PlaylistTracks = { title: string, url: string, tracks: ReadonlyArray<Track> }
@@ -37,6 +44,8 @@ export namespace CommunityDashboardAPI {
     export const Home = CommunityLink.ReleaseOrigin
     const Timeout = TimeSpan.seconds(10)
     const StorageKey = "community-dashboard"
+    const DemoPlaylistId = "b1SZlmvW-e1R"
+    const Empty: View = {demos: Arrays.empty(), plugins: Arrays.empty(), contests: Arrays.empty()}
 
     const isString = (value: unknown): value is string => typeof value === "string"
     const isUrl = (value: unknown): value is string => isString(value) && value.startsWith("https://")
@@ -66,27 +75,25 @@ export namespace CommunityDashboardAPI {
     const tracksOf = (value: unknown): ReadonlyArray<Track> =>
         Array.isArray(value) ? value.map(trackOf).filter((track): track is Track => !isNull(track)) : []
 
+    // a server from before it listed plugins sends none
+    const pluginsOf = (value: unknown): ReadonlyArray<Plugin> => Array.isArray(value) ? value.map(record).flatMap(entry =>
+        !isNull(entry) && isString(entry.name) && isString(entry.description) && isString(entry.author) && isUrl(entry.url)
+            ? [{
+                name: entry.name, description: entry.description, author: entry.author,
+                authorColor: colorOf(entry.authorColor), url: entry.url,
+                imageUrl: isUrl(entry.imageUrl) ? entry.imageUrl : null
+            }] : []) : Arrays.empty()
+
     export const parse = (body: unknown): Option<View> => {
         const view = record(body)
-        const picks = record(view?.picks)
-        if (isNull(view) || isNull(picks)) {return Option.None}
-        const playlist = record(picks.playlist)
+        if (isNull(view)) {return Option.None}
         const contests = Array.isArray(view.contests) ? view.contests.map(record).flatMap(entry =>
             !isNull(entry) && isString(entry.title) && isUrl(entry.url) && isString(entry.closesAt)
                 ? [{title: entry.title, url: entry.url, closesAt: entry.closesAt}] : []) : []
         return Option.wrap({
-            picks: {
-                track: trackOf(picks.track),
-                playlist: !isNull(playlist) && isString(playlist.title) && isString(playlist.curator)
-                && isUrl(playlist.url) && typeof playlist.trackCount === "number"
-                    ? {
-                        title: playlist.title, curator: playlist.curator, curatorColor: colorOf(playlist.curatorColor),
-                        url: playlist.url,
-                        coverUrl: isUrl(playlist.coverUrl) ? playlist.coverUrl : null, trackCount: playlist.trackCount
-                    } : null
-            },
-            contests,
-            tracks: tracksOf(view.tracks)
+            demos: tracksOf(view.demos),
+            plugins: pluginsOf(view.plugins),
+            contests
         })
     }
 
@@ -95,7 +102,9 @@ export namespace CommunityDashboardAPI {
         const text = tryCatch(() => localStorage.getItem(StorageKey))
         if (text.status === "failure" || isNull(text.value)) {return Option.None}
         const json = tryCatch(() => JSON.parse(text.value as string))
-        return json.status === "failure" ? Option.None : parse(json.value)
+        if (json.status === "failure") {return Option.None}
+        // an answer kept from before the demo tracks were part of it has nothing to draw
+        return parse(json.value).flatMap(view => view.demos.length === 0 ? Option.None : Option.wrap(view))
     }
 
     export const fetchPlaylist = async (id: string): Promise<PlaylistTracks> => {
@@ -109,12 +118,30 @@ export namespace CommunityDashboardAPI {
         return {title: body.title, url: body.url, tracks: tracksOf(body.tracks)}
     }
 
+    const fetchDemos = async (): Promise<ReadonlyArray<Track>> =>
+        (await fetchPlaylist(DemoPlaylistId)).tracks.filter(({bundleUrl}) => !isNull(bundleUrl))
+
+    const fetchView = async (): Promise<View> => {
+        const response = await network.limitFetch(Url, {signal: AbortSignal.timeout(Timeout.millis())})
+        if (!response.ok) {return Promise.reject(new Error(`The community could not be loaded (${response.status}).`))}
+        return parse(await response.json()).match({
+            none: () => Promise.reject(new Error("The community's answer is not readable.")),
+            some: view => Promise.resolve(view)
+        })
+    }
+
+    // one failed request leaves its part as it was kept
     export const fetchFresh = async (): Promise<Option<View>> => {
-        const result = await Promises.tryCatch(network.limitFetch(Url, {signal: AbortSignal.timeout(Timeout.millis())})
-            .then(response => response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-        if (result.status === "rejected") {return Option.None}
-        const view = parse(result.value)
-        if (view.nonEmpty()) {tryCatch(() => localStorage.setItem(StorageKey, JSON.stringify(view.unwrap())))}
-        return view
+        const [view, demos] = await Promise.all([Promises.tryCatch(fetchView()), Promises.tryCatch(fetchDemos())])
+        if (view.status === "rejected") {console.warn("Community", view.error)}
+        if (demos.status === "rejected") {console.warn("Demo tracks", demos.error)}
+        if (view.status === "rejected" && demos.status === "rejected") {return Option.None}
+        const last = kept().unwrapOrElse(Empty)
+        const fresh: View = {
+            ...(view.status === "resolved" ? view.value : last),
+            demos: demos.status === "resolved" ? demos.value : last.demos
+        }
+        tryCatch(() => localStorage.setItem(StorageKey, JSON.stringify(fresh)))
+        return Option.wrap(fresh)
     }
 }
