@@ -7,6 +7,7 @@ import {
     AudioEffectDeviceAdapter,
     AudioUnitInputAdapter,
     CompositeCell,
+    DeviceHost,
     InstrumentCompositeCellBoxAdapter,
     MidiEffectDeviceAdapter
 } from "@opendaw/studio-adapters"
@@ -14,6 +15,9 @@ import {DeviceMount} from "@/ui/devices/panel/DeviceMount"
 import {ChildReconciler} from "@/ui/devices/panel/ChildReconciler"
 import {CompositeCellControls} from "@/ui/devices/CompositeCellControls"
 import {StudioService} from "@/service/StudioService"
+import {InsertButtons} from "@/ui/devices/panel/InsertButton"
+import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+import {CompositeOverviewDragAndDrop} from "./CompositeOverviewDragAndDrop"
 
 const className = Html.adoptStyleSheet(css, "CompositeOverviewRow")
 
@@ -42,24 +46,35 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
             {audioContainer}
         </div>
     )
+    const chain: HTMLElement = <div className="chain">{containers}</div>
     const element: HTMLElement = (
         <div className={className}>
             <div className="head">
                 {label}
                 <CompositeCellControls lifecycle={lifecycle} project={project} cell={cell}/>
             </div>
-            <div className="chain">{containers}</div>
+            {chain}
         </div>
     )
     const mounts = UUID.newSet<DeviceMount>(({uuid}) => uuid)
+    const insertButtons = new InsertButtons(service)
+    const editorOf = (uuid: UUID.Bytes) => mounts.get(uuid).editor()
     const updateDom = lifecycle.own(deferNextFrame(() => {
         if (!cell.box.isAttached()) {return}
         label.textContent = labelOf()
-        ChildReconciler.reconcile(midiContainer, cell.midiEffects
-            .mapOr(chain => chain.adapters().map(adapter => mounts.get(adapter.uuid).editor()), []))
-        ChildReconciler.reconcile(sourceContainer, instrument.mapOr(adapter => mounts.get(adapter.uuid).editor(), []))
-        ChildReconciler.reconcile(audioContainer, cell.audioEffects
-            .mapOr(chain => chain.adapters().map(adapter => mounts.get(adapter.uuid).editor()), []))
+        const midiAdapters = cell.midiEffects.mapOr(chain => chain.adapters(), [])
+        ChildReconciler.reconcile(midiContainer, DeviceHost.takesEffect(cell, "midi")
+            ? insertButtons.chain(cell, "midi", midiAdapters, editorOf)
+            : midiAdapters.map(adapter => editorOf(adapter.uuid)))
+        ChildReconciler.reconcile(sourceContainer, instrument.match({
+            none: () => isLayer && DeviceSlot.canReplaceInstrument(cell)
+                ? [insertButtons.button("instrument", () => ({type: "replace-instrument", host: cell}))] : [],
+            some: adapter => [editorOf(adapter.uuid)]
+        }))
+        const audioAdapters = cell.audioEffects.mapOr(chain => chain.adapters(), [])
+        ChildReconciler.reconcile(audioContainer, cell.audioEffects.nonEmpty()
+            ? insertButtons.chain(cell, "audio", audioAdapters, editorOf)
+            : audioAdapters.map(adapter => editorOf(adapter.uuid)))
     }))
     const instrumentLifecycle = lifecycle.own(new Terminator())
     const updateFrozen = (): void => {
@@ -71,6 +86,7 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
         cell.indexField.subscribe(updateDom.request),
         cell.subscribeSiblings(updateDom.request),
         project.audioUnitFreeze.subscribe(updateFrozen),
+        CompositeOverviewDragAndDrop.install(project, cell, chain, midiContainer, audioContainer),
         Events.subscribe(label, "click", () => project.userEditingManager.audioUnit.edit(cell.box)),
         instrument.catchupAndSubscribe(owner => {
             instrumentLifecycle.terminate()

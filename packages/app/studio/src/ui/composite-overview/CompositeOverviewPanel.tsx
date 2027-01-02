@@ -2,6 +2,9 @@ import css from "./CompositeOverviewPanel.sass?inline"
 import {Lifecycle, Terminator, UUID} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
+import {IconSymbol} from "@opendaw/studio-enums"
+import {Button} from "@opendaw/plugin-ui"
+import {Icon} from "@/ui/components/Icon"
 import {StudioService} from "@/service/StudioService"
 import {EditorHeader} from "@/ui/code-editor/EditorHeader"
 import {CompositeOverviewState} from "./CompositeOverviewState"
@@ -43,6 +46,16 @@ export const CompositeOverviewPanel = ({lifecycle, service, state}: Construct) =
         updateFade()
     }))
     const close = () => service.closeCodeEditor()
+    const parent = CompositeOverviewState.parentOf(state).match({
+        none: () => null,
+        some: parentState => (
+            <Button lifecycle={lifecycle}
+                    onClick={() => service.openCodeEditor(parentState)}
+                    appearance={{tooltip: `Up to ${parentState.composite.labelField.getValue()}`, framed: true, cursor: "pointer"}}>
+                <Icon symbol={IconSymbol.ArrowUp}/>
+            </Button>
+        )
+    })
     lifecycle.ownAll(
         composite.labelField.catchupAndSubscribe(owner => name.textContent = owner.getValue()),
         cells.subscribe({onAdd: rebuild.request, onRemove: rebuild.request, onReorder: rebuild.request}),
@@ -54,7 +67,7 @@ export const CompositeOverviewPanel = ({lifecycle, service, state}: Construct) =
     if (composite.box.isAttached()) {rebuild.immediate()} else {queueMicrotask(close)}
     return (
         <div className={className}>
-            <EditorHeader lifecycle={lifecycle} onClose={close} closeTooltip="Close overview">{name}</EditorHeader>
+            <EditorHeader lifecycle={lifecycle} onClose={close} closeTooltip="Close overview">{parent}{name}</EditorHeader>
             {rows}
         </div>
     )
