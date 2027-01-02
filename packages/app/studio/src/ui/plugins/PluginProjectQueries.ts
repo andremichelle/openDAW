@@ -6,7 +6,7 @@ import {
     NoteLifeCycle, PluginEditorContext, PresetEncoder, TrackType
 } from "@opendaw/studio-adapters"
 import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {PluginPackages, PresetStorage, Project} from "@opendaw/studio-core"
+import {PluginPackages, PresetStorage, Project, TrackHeightDefaults} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {DragSample} from "@/ui/AnyDragData"
 
@@ -95,7 +95,9 @@ export namespace PluginProjectQueries {
         const {tracks} = unit
         if (create) {
             project.editing.modify(() => {
-                if (parameter.track.isEmpty()) {tracks.create(TrackType.Value, parameter.field)}
+                if (parameter.track.isEmpty()) {
+                    TrackHeightDefaults.apply(project.userEditingManager.viewStates, tracks.create(TrackType.Value, parameter.field))
+                }
             })
         } else {
             project.editing.modify(() => parameter.track.ifSome(track => tracks.delete(track)))

@@ -1,5 +1,5 @@
 import * as z from "zod"
-import {ColorSchemes, DefaultColorScheme} from "@opendaw/studio-enums"
+import {ColorSchemes, DefaultColorScheme, MaxTrackHeight} from "@opendaw/studio-enums"
 import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 
 export const FpsOptions = [24, 25, 29.97, 30] as const
@@ -30,6 +30,7 @@ export const StudioSettingsSchema = z.object({
         "offer-studio-tour": true
     }),
     "timeline": z.object({
+        "default-track-height": z.number().int().min(0).max(MaxTrackHeight).catch(0),
         "markers": z.boolean(),
         "tempo": z.boolean(),
         "signature": z.boolean(),
@@ -39,6 +40,7 @@ export const StudioSettingsSchema = z.object({
         "follow-cursor": z.boolean(),
         "region-style": z.enum(RegionStyleOptions).catch("classic")
     }).default({
+        "default-track-height": 0,
         "markers": true,
         "tempo": false,
         "signature": false,

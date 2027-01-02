@@ -17,7 +17,7 @@ import {
     TrackType
 } from "@opendaw/studio-adapters"
 import {AudioEffectCompositeCellBox, AudioUnitBox, InstrumentCompositeBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
-import {AudioUnitInsertion, CompositeLayerProduct, EffectFactories, PluginFactories, Project} from "@opendaw/studio-core"
+import {AudioUnitInsertion, CompositeLayerProduct, EffectFactories, PluginFactories, Project, TrackHeightDefaults} from "@opendaw/studio-core"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 
 // where the device dialog creates or replaces a device
@@ -236,8 +236,10 @@ export namespace DeviceSlot {
             case "new-instrument": {
                 return PluginFactories.instrumentByKey(device).mapOr(factory => {
                     const {audioUnitBox} = project.api.createInstrumentAt(factory, slot.insertion)
-                    return PresetDecoder.replaceAudioUnit(bytes, asInstanceOf(audioUnitBox, AudioUnitBox),
-                        {keepMIDIEffects: true, keepAudioEffects: true}).isSuccess()
+                    const attempt = PresetDecoder.replaceAudioUnit(bytes, asInstanceOf(audioUnitBox, AudioUnitBox),
+                        {keepMIDIEffects: true, keepAudioEffects: true})
+                    TrackHeightDefaults.applyUnit(project.userEditingManager.viewStates, audioUnitBox)
+                    return attempt.isSuccess()
                 }, false)
             }
             case "new-layer":
