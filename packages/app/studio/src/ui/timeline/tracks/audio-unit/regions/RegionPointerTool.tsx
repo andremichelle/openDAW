@@ -1,4 +1,6 @@
 import {
+    asDefined,
+    Client,
     clamp,
     EmptyExec,
     isDefined,
@@ -21,6 +23,7 @@ import {CursorEvent, installCursor} from "@/ui/hooks/cursor.ts"
 import {RegionStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionStartModifier.ts"
 import {RegionDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionDurationModifier.ts"
 import {RegionMoveModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveModifier.ts"
+import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackPreview.tsx"
 import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag.ts"
 import {SurfaceCursor} from "@/ui/surface/SurfaceCursor"
 import {RegionLoopDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionLoopDurationModifier.ts"
@@ -130,6 +133,9 @@ export namespace RegionPointerTool {
                 }
             })
         }
+        const isOutside = (at: Client): boolean => RegionMoveDrag.isOutside(at,
+            asDefined(element.parentElement, "no timeline").getBoundingClientRect(),
+            element.getBoundingClientRect().left, manager.globalToIndex(at.clientY) === manager.numTracks())
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
@@ -306,10 +312,21 @@ export namespace RegionPointerTool {
                             return RegionMoveModifier.create(manager, regionSelection,
                                 {element, snapping, pointerPulse, pointerIndex, reference})
                                 .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier))
-                                    .map(process => RegionMoveDrag.create({
-                                        process, origin: event, isCopy: () => modifier.copy,
-                                        showCursor: SurfaceCursor.show
-                                    })))
+                                    .map(process => {
+                                        const preview = new Terminator()
+                                        return RegionMoveDrag.create({
+                                            process, origin: event, isCopy: () => modifier.copy, isOutside,
+                                            showCursor: SurfaceCursor.show,
+                                            rest: () => modifier.rest(),
+                                            begin: () => {
+                                                const overlay = NewTrackPreview(
+                                                    {lifecycle: preview, manager, range, modifier})
+                                                element.appendChild(overlay)
+                                                preview.own({terminate: () => overlay.remove()})
+                                            },
+                                            finish: () => preview.terminate()
+                                        })
+                                    }))
                         case "content-start":
                             return manager.startRegionModifier(RegionContentStartModifier.create(regionSelection.selected(),
                                 {project, element, snapping, pointerPulse, reference}))

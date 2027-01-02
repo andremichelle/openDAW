@@ -97,7 +97,8 @@ export class AudioUnitGrouping {
         return true
     }
 
-    duplicate(units: ReadonlyArray<AudioUnitBox>): ReadonlyArray<AudioUnitBox> {
+    duplicate(units: ReadonlyArray<AudioUnitBox>,
+              options?: Pick<TransferAudioUnits.TransferOptions, "excludeTimeline">): ReadonlyArray<AudioUnitBox> {
         const {rootBox, skeleton} = this.project
         const ordered = AudioUnitGroups.ordered(rootBox)
         const selected = new Set(AudioUnitGroups.roots(units))
@@ -107,7 +108,8 @@ export class AudioUnitGrouping {
         children.set(undefined, [...AudioUnitGroups.children(rootBox)])
         ordered.forEach(unit => children.set(unit, [...AudioUnitGroups.children(rootBox, unit)]))
         const expanded = roots.flatMap(unit => AudioUnitGroups.subtree(rootBox, unit))
-        const copies = TransferAudioUnits.transfer(roots, skeleton, {preserveExternalConnections: true, includeGroupDescendants: true, layoutOrder: true})
+        const copies = TransferAudioUnits.transfer(roots, skeleton,
+            {...options, preserveExternalConnections: true, includeGroupDescendants: true, layoutOrder: true})
         const mapping = new Map(expanded.map((source, index) => [source, copies[index]]))
         expanded.forEach(source => children.set(asDefined(mapping.get(source)), asDefined(children.get(source)).map(child => asDefined(mapping.get(child)))))
         const parents = new Set(roots.map(unit => AudioUnitGroups.parent(unit).unwrapOrUndefined()))
