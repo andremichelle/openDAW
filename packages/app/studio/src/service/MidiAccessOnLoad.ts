@@ -1,12 +1,12 @@
 import {isDefined, Option, RuntimeNotifier} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {CaptureMidi, MidiDevices, Project} from "@opendaw/studio-core"
+import {CaptureMidi, GlobalMIDIMappings, MidiDevices, Project} from "@opendaw/studio-core"
 
 export namespace MidiAccessOnLoad {
     const headline = "MIDI Controls"
 
     export const check = async (project: Project): Promise<void> => {
-        const controls = project.midiLearning.numberOfConnections
+        const controls = project.midiLearning.numberOfConnections + GlobalMIDIMappings.list().length
         const tracks = project.captureDevices.allCaptures()
             .filter(capture => capture instanceof CaptureMidi && capture.armed.getValue()).length
         if (controls + tracks === 0 || MidiDevices.available().getValue() || !MidiDevices.canRequestMidiAccess()) {return}

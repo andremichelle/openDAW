@@ -4,6 +4,7 @@ import {AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-
 import type {Project} from "../project"
 import {MIDITakeover} from "./MIDITakeover"
 import {MIDIEncoding} from "./MIDIEncoding"
+import {MIDIMapping} from "./MIDIMapping"
 
 export type MIDIMappingPreset = {
     version: 1
@@ -11,19 +12,12 @@ export type MIDIMappingPreset = {
 }
 
 export namespace MIDIMappingPreset {
-    export type Entry = {
+    // "address" only fits the same project, the names find the target in another one
+    export type Entry = MIDIMapping & {
         address: string
         unit: string
         owner: string
         parameter: string
-        deviceId: string
-        filterDeviceId: string
-        channel: int
-        controlId: int
-        min: unitValue
-        max: unitValue
-        takeover: MIDITakeover
-        encoding: MIDIEncoding
     }
 
     export type ImportResult = {
@@ -47,22 +41,13 @@ export namespace MIDIMappingPreset {
 
     export const create = (project: Project): MIDIMappingPreset => ({
         version: 1,
-        mappings: project.midiLearning.controllerBoxes().flatMap(box => box.parameter.targetAddress
-            .flatMap(address => project.parameterFieldAdapters.opt(address))
-            .mapOr(adapter => [{
-                address: adapter.address.toString(),
-                unit: unitName(project, adapter),
-                owner: ownerName(project, adapter),
-                parameter: adapter.name,
-                deviceId: box.deviceId.getValue(),
-                filterDeviceId: box.filterDeviceId.getValue(),
-                channel: box.deviceChannel.getValue(),
-                controlId: box.controlId.getValue(),
-                min: box.min.getValue(),
-                max: box.max.getValue(),
-                takeover: box.takeover.getValue(),
-                encoding: box.encoding.getValue()
-            }], []))
+        mappings: project.midiLearning.mappings().map(({adapter, mapping}) => ({
+            address: adapter.address.toString(),
+            unit: unitName(project, adapter),
+            owner: ownerName(project, adapter),
+            parameter: adapter.name,
+            ...mapping
+        }))
     })
 
     const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -110,16 +95,7 @@ export namespace MIDIMappingPreset {
             none: () => ({...result, skipped: result.skipped + 1}),
             some: adapter => {
                 const replaced = midiLearning.hasMidiConnection(adapter.address)
-                midiLearning.createMapping(adapter.field, box => {
-                    box.deviceId.setValue(entry.deviceId)
-                    box.filterDeviceId.setValue(entry.filterDeviceId)
-                    box.deviceChannel.setValue(entry.channel)
-                    box.controlId.setValue(entry.controlId)
-                    box.min.setValue(entry.min)
-                    box.max.setValue(entry.max)
-                    box.takeover.setValue(entry.takeover)
-                    box.encoding.setValue(entry.encoding)
-                })
+                midiLearning.createMapping(adapter.field, box => MIDIMapping.write(box, entry))
                 return {...result, imported: result.imported + 1, replaced: result.replaced + (replaced ? 1 : 0)}
             }
         }), {imported: 0, replaced: 0, skipped: 0})).unwrap("MIDI mapping import")
