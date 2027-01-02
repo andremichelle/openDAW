@@ -163,7 +163,7 @@ describe("MIDIMappingPreset", () => {
         const entry = {address: "a", unit: "u", owner: "o", parameter: "p", deviceId: "", filterDeviceId: "", channel: 0,
             min: 0, max: 1, takeover: 0, encoding: 0}
         expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [entry]})).isEmpty()).toBe(true)
-        expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...entry, controlId: 128}]})).isEmpty()).toBe(true)
+        expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...entry, controlId: 129}]})).isEmpty()).toBe(true)
         expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...entry, controlId: 7}]})).nonEmpty()).toBe(true)
         expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...entry, controlId: 7.5}]})).isEmpty()).toBe(true)
         expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...entry, controlId: 7, channel: 1.5}]})).isEmpty()).toBe(true)

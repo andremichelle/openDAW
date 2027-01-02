@@ -19,6 +19,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Files, Html} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {Address, Float32Field, Int32Field} from "@opendaw/lib-box"
+import {MidiData} from "@opendaw/lib-midi"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitBox, MIDIControllerBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-adapters"
@@ -60,6 +61,8 @@ const labelOf = <T extends int>(choices: ReadonlyArray<Choice<T>>, value: int): 
     Option.wrap(choices.find(([choice]) => choice === value)).mapOr(([, label]) => label, "")
 
 type SortColumn = "midi-device" | "cc" | "track" | "device" | "parameter"
+
+const controlLabel = (cc: int): string => cc === MidiData.ChannelPressureControlId ? "AT" : String(cc)
 
 const SortColumns: ReadonlyArray<SortColumn> = ["track", "device", "parameter", "cc", "midi-device"]
 
@@ -209,7 +212,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const matches = (row: Row): boolean => {
         const query = search.getValue().trim().toLowerCase()
         if (query.length === 0) {return true}
-        return [row.midiDevice, String(row.cc), row.track, row.device, row.parameterName]
+        return [row.midiDevice, controlLabel(row.cc), row.track, row.device, row.parameterName]
             .some(text => text.toLowerCase().includes(query))
     }
     const wholeValueGuard = (parameter: Option<AutomatableParameterFieldAdapter>,
@@ -299,7 +302,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                         <Icon symbol={IconSymbol.Checkbox}/>
                     </Checkbox>
                     {dropdown(midiDeviceMenu(box), <span>{row.midiDevice}</span>)}
-                    <span className="cc">{String(row.cc)}</span>
+                    <span className="cc">{controlLabel(row.cc)}</span>
                     <span className="link" onInit={element =>
                         rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.track}</span>
                     <span className="link" onInit={element =>
