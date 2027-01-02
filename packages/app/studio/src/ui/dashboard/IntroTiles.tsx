@@ -20,36 +20,35 @@ const communityTiles: ReadonlyArray<Tile> = [
     {
         icon: IconSymbol.Code,
         title: "Open Source",
-        text: "openDAW is open source. Inspect it, fork it, self-host it, or build your own devices and "
-            + "extensions on top.",
+        text: "The source code of openDAW is public. You can read it, change it and run openDAW on your own "
+            + "server.",
         target: {type: "route", path: "/manuals/open-source"}
     },
     {
         icon: IconSymbol.Broadcast,
         title: "openDAW Stage",
-        text: "Your own music website. Publish tracks straight from the studio, visitors listen, like, comment "
-            + "and follow.",
+        text: "Your own website for your music. You publish tracks from the studio, and visitors can listen "
+            + "and comment.",
         target: {type: "external", href: "https://github.com/andremichelle/opendaw-stage"}
     },
     {
         icon: IconSymbol.Share,
         title: "openDAW Community",
-        text: "Tracks, plugins, presets, scripts and samples shared by members. Publish your own, everyone "
-            + "gets them in the studio.",
+        text: "Members share their tracks, plugins, presets and samples. You can use them in the studio and "
+            + "share your own.",
         target: {type: "external", href: "https://opendaw.community"}
     },
     {
         icon: IconSymbol.WebClap,
-        title: "WebCLAP",
-        text: "Build your own instruments and effects as WebCLAP plugins. They run in the browser and load into "
-            + "openDAW like any other device.",
+        title: "Write Your Own Plugins",
+        text: "For programmers. Write instruments and effects as WebCLAP plugins and use them in openDAW.",
         target: {type: "external", href: "https://github.com/andremichelle/open-webclap"}
     },
     {
         icon: IconSymbol.Robot,
         title: "Create Plugins with AI",
-        text: "Describe an effect or instrument to an AI coding agent and play it in openDAW. No coding "
-            + "skills needed.",
+        text: "Describe an instrument or effect, and an AI assistant writes the plugin. You do not need to know "
+            + "how to program.",
         target: {type: "route", path: "/manuals/custom-plugins"}
     }
 ]
@@ -58,36 +57,33 @@ const tiles: ReadonlyArray<Tile> = [
     {
         icon: IconSymbol.Timeline,
         title: "Your Studio",
-        text: "Instruments, effects, a mixer, MIDI and audio recording, all in one place. Arrange, produce and "
-            + "mix complete tracks.",
+        text: "Make a complete track with instruments, effects and a mixer. You can record audio and MIDI too.",
         target: {type: "route", path: "/manuals/"}
     },
     {
         icon: IconSymbol.Connected,
         title: "Live Rooms",
-        text: "Open a room, share the link, and make music together in real time. Everyone edits the same "
-            + "session at once.",
+        text: "Open a room and send the link to your friends. You all work on the same project at the same "
+            + "time.",
         target: {type: "route", path: "/manuals/live-rooms"}
     },
     {
         icon: IconSymbol.Book,
         title: "Education",
-        text: "Made for learning music production, from your first beat to a finished track. Classroom-friendly "
-            + "and free to use.",
+        text: "Learn how to make music, alone or in class. openDAW is free and needs no account.",
         target: {type: "route", path: "/manuals/education"}
     },
     {
         icon: IconSymbol.Lock,
         title: "Privacy",
-        text: "No account, no subscription, no tracking. Your projects stay on your device and are never "
-            + "uploaded to our servers.",
+        text: "You need no account, and we do not track you. Your projects stay on your computer until you "
+            + "share them or back them up.",
         target: {type: "route", path: "/privacy"}
     },
     {
         icon: IconSymbol.FileList,
         title: "Manuals",
-        text: "Step by step guides for every device, editor and workflow, from your first project to scripting "
-            + "and plugins.",
+        text: "Read how to make your first project, and what every device and editor does.",
         target: {type: "route", path: "/manuals/"}
     }
 ]

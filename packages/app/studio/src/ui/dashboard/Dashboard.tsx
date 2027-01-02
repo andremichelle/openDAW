@@ -44,7 +44,7 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
                 </section>
                 <section>
                     <header>
-                        <h2>The Community</h2>
+                        <h2>Your Community</h2>
                         <span className="new">NEW</span>
                         <a href={CommunityDashboardAPI.Home} target="_blank" rel="noopener">openDAW.community</a>
                     </header>

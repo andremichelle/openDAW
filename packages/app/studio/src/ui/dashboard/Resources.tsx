@@ -72,7 +72,7 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                                     }
                                                 }}
                                                 empty={<div className="no-projects">
-                                                    No projects yet. Start with a demo track from the Community.
+                                                    No projects yet. Open a demo track to start.
                                                 </div>}/>
                             ))
                             break

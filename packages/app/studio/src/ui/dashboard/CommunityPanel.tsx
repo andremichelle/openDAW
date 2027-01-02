@@ -91,7 +91,7 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
         return button
     }
     const openButton = (bundleUrl: string) => (
-        <button className="open" title="Opens its project in the studio"
+        <button className="open" title="Open the project in the studio"
                 onclick={() => {
                     stop()
                     openDemo(bundleUrl)
@@ -153,8 +153,8 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
         if (!alive) {return}
         if (fresh.nonEmpty()) {show(fresh.unwrap())}
         else if (kept.isEmpty()) {
-            replaceChildren(content, <p className="note">The openDAW Community could not be reached. It shows here
-                again next time.</p>)
+            replaceChildren(content, <p className="note">The openDAW Community could not be reached. Please try again
+                later.</p>)
         }
     })
     return (

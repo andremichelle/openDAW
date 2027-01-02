@@ -17,21 +17,21 @@ type Construct = {
 
 export const ActionButtons = ({service}: Construct) => (
     <div className={className}>
-        <button className="action" title="Empty timeline, start from a clean slate."
+        <button className="action" title="Start with an empty project."
                 onclick={() => service.newProject()}>
             <Icon symbol={IconSymbol.New}/><span>New Project</span>
         </button>
-        <button className="action" title="Jam with others in real time, share a link."
+        <button className="action" title="Make music with others at the same time. You invite them with a link."
                 onclick={() => LiveRooms.connect(service)}>
             <Icon symbol={IconSymbol.Connected}/><span>New Live Room</span>
         </button>
-        <button className="action" title="Load a project bundle (.odb) from disk."
+        <button className="action" title="Open a project that was saved as a file (.odb)."
                 onclick={() => service.importBundle()}>
-            <Icon symbol={IconSymbol.Folder}/><span>Open Bundle</span>
+            <Icon symbol={IconSymbol.Folder}/><span>Open Project File</span>
         </button>
-        <button className="action" title="Split a music file into drums, bass, vocals and other."
+        <button className="action" title="Split a song into drums, bass, vocals and the rest."
                 onclick={() => NeuralDemux.run(service).catch(EmptyExec)}>
-            <Icon symbol={IconSymbol.Robot}/><span>Neural Demux</span>
+            <Icon symbol={IconSymbol.Robot}/><span>Split a Song</span>
         </button>
     </div>
 )

@@ -34,9 +34,9 @@ export const Backup = ({lifecycle, service}: Construct) => (
         <div className="entry">
             <button className="link" title="Back up to your own server"
                     onclick={() => CloudBackup.backup(service.cloudAuthManager, "CustomServer").catch(EmptyExec)}>
-                <Icon symbol={IconSymbol.Server}/><span>Custom Server</span>
+                <Icon symbol={IconSymbol.Server}/><span>Your Own Server</span>
             </button>
-            <HelpLink path="/manuals/custom-server" title="Read about the custom server backup"/>
+            <HelpLink path="/manuals/custom-server" title="Read about the backup to your own server"/>
         </div>
         <div className="entry">
             <button className="link" title="Back up to Dropbox"
@@ -48,7 +48,7 @@ export const Backup = ({lifecycle, service}: Construct) => (
         <div className="entry">
             <button className="link" title="Back up to Google Drive"
                     onclick={() => CloudBackup.backup(service.cloudAuthManager, "GoogleDrive").catch(EmptyExec)}>
-                <Icon symbol={IconSymbol.GoogleDrive}/><span>Drive</span>
+                <Icon symbol={IconSymbol.GoogleDrive}/><span>Google Drive</span>
             </button>
             <HelpLink path="/manuals/cloud-backup" title="Read about Google Drive backup"/>
         </div>
