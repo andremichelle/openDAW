@@ -55,8 +55,7 @@ export const InstrumentCompositeDeviceEditor = ({lifecycle, service, adapter, de
                                            address={adapter.address}/>
                       )}
                       populateHeader={() => (
-                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}
-                                                   cells={adapter.cells}/>
+                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}/>
                       )}
                       icon={IconSymbol.Stack}/>
     )

@@ -8,6 +8,34 @@ component
   display: flex
   flex-direction: row
 
+  &.unfolded
+    flex: 1 1 0
+    height: auto
+    min-height: 0
+
+    > div.devices > div.editors
+      overflow: hidden auto
+      scrollbar-width: thin
+      scroll-padding: 0 1rem
+
+      > div.containers
+        align-self: flex-start
+        flex: 0 0 auto
+        @include mixins.unfolding-chain
+
+    > div.channel-strip-container
+      display: flex
+      flex-direction: column
+      justify-content: center
+
+      > *
+        flex: 0 0 240px
+
+    > :last-child
+      align-self: center
+      box-sizing: border-box
+      height: 248px
+
   > div.devices
     flex: 1 0 0
     display: flex

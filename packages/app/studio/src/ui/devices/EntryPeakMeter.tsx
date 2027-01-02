@@ -5,8 +5,9 @@ import {meterRatio} from "@/ui/components/MeterRatio"
 import {Address} from "@opendaw/lib-box"
 import {gainToDb} from "@opendaw/lib-dsp"
 import {LiveStreamReceiver} from "@opendaw/lib-fusion"
-import {Html} from "@opendaw/lib-dom"
+import {deferNextFrame, Html} from "@opendaw/lib-dom"
 import {Colors} from "@opendaw/studio-enums"
+import {OnScreen} from "@/ui/devices/OnScreen"
 
 const className = Html.adoptStyleSheet(css, "EntryPeakMeter")
 
@@ -22,7 +23,9 @@ export const EntryPeakMeter = ({lifecycle, receiver, address}: Construct) => {
     const numChannels = 2
     const gradientID = Html.nextID()
     const animation = lifecycle.own(new Terminator())
-    lifecycle.own(Html.watchResize(element, () => {
+    const onScreen = lifecycle.own(new OnScreen()).observe(element)
+    const size = {height: 0}
+    const build = lifecycle.own(deferNextFrame(() => {
         if (!element.isConnected) {return}
         Html.empty(element)
         const barWidth = 2
@@ -31,7 +34,7 @@ export const EntryPeakMeter = ({lifecycle, receiver, address}: Construct) => {
         const s0 = `${mapping.x(-18)}`
         const s1 = `${mapping.x(0)}`
         const width = numChannels * barWidth + (numChannels + 1) * barPadding
-        const height = element.clientHeight
+        const height = size.height
         const innerHeight = height - barPadding * 2
         const bars: Array<SVGRectElement> = Arrays.create(channelIndex => (
             <rect x={barPadding + (barWidth + barPadding) * channelIndex} y={barPadding}
@@ -51,18 +54,26 @@ export const EntryPeakMeter = ({lifecycle, receiver, address}: Construct) => {
                 {bars}
             </svg>
         )
+        const barHeights = new Int32Array(numChannels)
         animation.terminate()
-        animation.own(receiver.subscribeFloats(address, values => {
+        animation.own(receiver.subscribeFloats(address, onScreen.when(values => {
             peaks[0] = gainToDb(values[0])
             peaks[1] = gainToDb(values[1])
             peaks.forEach((db: number, index: int) => {
                 const bar = bars[index]
                 const ratio = meterRatio(mapping, db)
                 const barHeight = Math.ceil(innerHeight * ratio)
+                if (barHeights[index] === barHeight) {return}
+                barHeights[index] = barHeight
                 bar.y.baseVal.value = barPadding + (innerHeight - barHeight)
                 bar.height.baseVal.value = barHeight
             })
-        }))
+        })))
+    }))
+    // many meters are measured in one go, building them right here would lay out the panel again for each
+    lifecycle.own(Html.watchResize(element, ({contentRect: {height}}) => {
+        size.height = Math.round(height)
+        build.request()
     }))
     return element
 }

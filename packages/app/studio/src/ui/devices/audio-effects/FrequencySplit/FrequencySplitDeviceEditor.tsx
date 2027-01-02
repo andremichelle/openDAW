@@ -101,8 +101,7 @@ export const FrequencySplitDeviceEditor = ({lifecycle, service, adapter, deviceH
                                            address={adapter.address}/>
                       )}
                       populateHeader={() => (
-                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}
-                                                   cells={adapter.entries}/>
+                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}/>
                       )}
                       icon={IconSymbol.Charts}/>
     )

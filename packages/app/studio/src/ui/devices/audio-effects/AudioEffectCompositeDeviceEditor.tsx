@@ -79,8 +79,7 @@ export const AudioEffectCompositeDeviceEditor = ({lifecycle, service, adapter, d
                                            address={adapter.address}/>
                       )}
                       populateHeader={() => (
-                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}
-                                                   cells={adapter.entries}/>
+                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}/>
                       )}
                       icon={icon}/>
     )

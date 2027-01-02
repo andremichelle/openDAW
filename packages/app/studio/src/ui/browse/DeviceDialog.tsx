@@ -41,6 +41,7 @@ import {DeviceDialogTutorial} from "@/ui/browse/DeviceDialogTutorial"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
+import {PanelType} from "@/ui/workspace/PanelType"
 import {Runtime} from "@opendaw/lib-runtime"
 
 const className = Html.adoptStyleSheet(css, "DeviceDialog")
@@ -163,9 +164,12 @@ const byRelevance = (query: string) => (left: DeviceEntry, right: DeviceEntry): 
     || DeviceCatalog.compare(left, right)
 
 // below the app header down to the device panel, so the auditioned device stays in sight, at least three entries
-// high (then over the panel, within the window), placed again whenever the window, header or panel resizes
-const followLayout = (dialog: HTMLDialogElement, list: HTMLElement): Terminable => {
+// high (then over the panel, within the window), placed again whenever the window, header or panel resizes,
+// a panel grown by unfolded layers counts with its usual height
+const followLayout = (service: StudioService, dialog: HTMLDialogElement, list: HTMLElement): Terminable => {
     const chrome = {height: MinHeight - ListPadding - VisibleEntries * EntryHeight}
+    const usualPanelHeight = (): number => service.panelLayout.getByType(PanelType.DevicePanel).panelState.mapOr(({constrains}) =>
+        constrains.type === "fixed" ? constrains.fixedSize : Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY)
     const place = (): void => {
         const panel = document.querySelector<HTMLElement>("[data-device-panel]")
         const header = document.querySelector<HTMLElement>("[data-app-header]")
@@ -175,8 +179,8 @@ const followLayout = (dialog: HTMLDialogElement, list: HTMLElement): Terminable 
         const listHeight = list.getBoundingClientRect().height
         if (dialog.open && listHeight >= minimum) {chrome.height = dialog.getBoundingClientRect().height - listHeight}
         const top = (isDefined(header) ? header.getBoundingClientRect().bottom : 0) + Gap
-        const panelTop = isDefined(panel) && panel.getBoundingClientRect().height > 0
-            ? panel.getBoundingClientRect().top : window.innerHeight
+        const {bottom, height: panelHeight} = isDefined(panel) ? panel.getBoundingClientRect() : {bottom: 0, height: 0}
+        const panelTop = panelHeight > 0 ? bottom - Math.min(panelHeight, usualPanelHeight()) : window.innerHeight
         const height = Math.max(0, Math.min(window.innerHeight - Gap - top, Math.max(panelTop - Gap - top, chrome.height + minimum)))
         dialog.style.height = `${height}px`
         dialog.style.maxHeight = `${height}px`
@@ -643,7 +647,7 @@ export namespace DeviceDialog {
         }, {once: true})
         Surface.get().body.appendChild(dialog)
         dialog.showModal()
-        lifecycle.own(followLayout(dialog, list))
+        lifecycle.own(followLayout(service, dialog, list))
         DeviceDialogTutorial.offer(lifecycle, {
             dialog, slot, list, search, ok, cancel, ready, refreshed, available, visible, applied: audition.applied, toggles, tagList,
             filters: Object.values(filter), tagName, searchText, isVisible, elementOf

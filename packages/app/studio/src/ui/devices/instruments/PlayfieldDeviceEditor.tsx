@@ -27,8 +27,7 @@ export const PlayfieldDeviceEditor = ({lifecycle, service, adapter, deviceHost}:
                       service={service}
                       adapter={adapter}
                       populateHeader={() => (
-                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}
-                                                   cells={adapter.cells}/>
+                          <CompositeOverviewButton lifecycle={lifecycle} service={service} composite={adapter}/>
                       )}
                       populateMenu={parent => {
                           parent.addMenuItem(MenuItem.default({label: "Reset All"})

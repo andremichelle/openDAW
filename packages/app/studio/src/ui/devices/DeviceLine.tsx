@@ -1,5 +1,5 @@
 import css from "./DeviceLine.sass?inline"
-import {isDefined, Lifecycle, Terminable, Terminator, UUID} from "@opendaw/lib-std"
+import {Exec, isDefined, Lifecycle, Terminable, Terminator, UUID} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Pointers} from "@opendaw/studio-enums"
@@ -22,17 +22,19 @@ type Construct = {
     opens: Vertex<Pointers>
     // the instrument of a composite layer, shown between its MIDI and audio effects
     instrument?: AudioUnitInput
+    // replaces opening the chain in the device panel
+    onOpen?: Exec
     // a layout class from the editor holding the line
     layout?: string
 }
 
-export const DeviceLine = ({lifecycle, project, host, opens, instrument, layout}: Construct, children: Array<JsxValue>) => {
+export const DeviceLine = ({lifecycle, project, host, opens, instrument, onOpen, layout}: Construct, children: Array<JsxValue>) => {
     const {userEditingManager, deviceSelection} = project
     const icons: HTMLElement = <div className="icons"/>
     const element: HTMLElement = (
         <div className={Html.buildClassList(className, layout)} data-composite-drop="" data-device-line="">{icons}{children}</div>
     )
-    const open = (): void => userEditingManager.audioUnit.edit(opens)
+    const open: Exec = onOpen ?? (() => userEditingManager.audioUnit.edit(opens))
     const iconLifecycle = lifecycle.own(new Terminator())
     const effectIcon = (effect: EffectDeviceBoxAdapter, kind: DeviceLineDnD.Kind): HTMLElement => {
         const factories = kind === "audio" ? EffectFactories.AudioNamed : EffectFactories.MidiNamed

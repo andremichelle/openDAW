@@ -28,7 +28,8 @@ export const InstrumentCompositeLayer = ({lifecycle, service, composite, layer}:
     const remove: HTMLElement = <Icon symbol={IconSymbol.Close} className="remove"/>
     const indexLabel: HTMLElement = <div className="index"/>
     const line: HTMLElement = <DeviceLine lifecycle={lifecycle} project={project} host={layer} opens={layer.box}
-                                          instrument={layer.input} layout="line"/>
+                                          instrument={layer.input} layout="line"
+                                          onOpen={() => service.layerUnfolding.enter(project, layer)}/>
     const element: HTMLElement = (
         <div className={className} data-composite-row="">
             {indexLabel}

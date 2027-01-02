@@ -1,1 +1,20 @@
 @forward "@opendaw/plugin-ui/sass/mixins"
+
+@mixin unfolding-chain
+  align-items: center
+
+  > div
+    box-sizing: border-box
+    height: 224px
+
+  > div.audio-container.branched
+    height: auto
+    border-top: none
+    background: none
+
+    > *:not([data-layer-branch]), > [data-drag] > [data-drag]
+      box-sizing: border-box
+      align-self: center
+      height: 224px
+      border-top: 1px var(--color-blue) solid
+      background: linear-gradient(to bottom, var(--color-blue) -500%, transparent 20%)

@@ -29,7 +29,8 @@ export const AudioCompositeEntry = ({lifecycle, service, entry, fixed}: Construc
     const getIndex = () => entry.indexField.getValue()
     const remove: HTMLElement = fixed ? <div/> : <Icon symbol={IconSymbol.Close} className="remove"/>
     const indexLabel: HTMLElement = <div className="index"/>
-    const line: HTMLElement = <DeviceLine lifecycle={lifecycle} project={project} host={entry} opens={entry.box} layout="line"/>
+    const line: HTMLElement = <DeviceLine lifecycle={lifecycle} project={project} host={entry} opens={entry.box}
+                                          onOpen={() => service.layerUnfolding.enter(project, entry)} layout="line"/>
     const element: HTMLElement = (
         <div className={Html.buildClassList(className, fixed && "fixed")} data-composite-row="">
             {indexLabel}

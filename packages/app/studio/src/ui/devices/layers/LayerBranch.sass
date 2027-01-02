@@ -1,0 +1,87 @@
+component
+  --branch-color: var(--color-blue)
+  --branch-line: 1px solid color-mix(in srgb, var(--branch-color) 60%, transparent)
+  --branch-y: calc(50% + 1rem)
+  align-self: center
+  flex: 0 0 auto
+  display: flex
+  flex-direction: column
+  position: relative
+  padding: 0 0.75rem
+
+  &.instrument
+    --branch-color: var(--color-green)
+
+  &:empty
+    display: none
+
+  &::before, &::after
+    content: ""
+    position: absolute
+    top: var(--branch-y)
+    left: 0
+    width: 0.75rem
+    border-top: var(--branch-line)
+    pointer-events: none
+
+  &::after
+    left: auto
+    right: 0
+
+  > *
+    padding: 0.375rem 0
+
+    > .lead
+      flex: 0 0 1rem
+      align-self: stretch
+      margin: -0.375rem 0
+      position: relative
+
+      &::before, &::after
+        content: ""
+        position: absolute
+        box-sizing: border-box
+        inset: 0
+        pointer-events: none
+
+      &::before
+        border-left: var(--branch-line)
+
+      &::after
+        top: var(--branch-y)
+        border-top: var(--branch-line)
+
+      &.out
+        flex: 1 0 1rem
+
+        &::before
+          border-left: none
+          border-right: var(--branch-line)
+
+    &:first-child > .lead, &:last-child > .lead
+      &::after
+        display: none
+
+    &:first-child > .lead::before
+      top: var(--branch-y)
+      border-top: var(--branch-line)
+      border-top-left-radius: 6px
+
+    &:first-child > .lead.out::before
+      border-top-left-radius: 0
+      border-top-right-radius: 6px
+
+    &:last-child > .lead::before
+      bottom: calc(100% - var(--branch-y) - 1px)
+      border-bottom: var(--branch-line)
+      border-bottom-left-radius: 6px
+
+    &:last-child > .lead.out::before
+      border-bottom-left-radius: 0
+      border-bottom-right-radius: 6px
+
+    &:only-child > .lead::before
+      display: none
+
+    &:only-child > .lead::after
+      display: block

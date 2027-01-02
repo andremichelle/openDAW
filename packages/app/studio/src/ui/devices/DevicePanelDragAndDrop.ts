@@ -41,7 +41,7 @@ export namespace DevicePanelDragAndDrop {
                 // A drop over a composite's branch list goes INTO a branch (or makes a new one), not into this
                 // parent chain. Its own target handles it, so suppress this chain's insert marker while there.
                 if (SlotDragAndDrop.claims(event)
-                    || (event.target instanceof Element && isDefined(event.target.closest("[data-composite-drop]")))) {
+                    || (event.target instanceof Element && isDefined(event.target.closest("[data-composite-drop], [data-layer-branch]")))) {
                     if (insertMarker.isConnected) {insertMarker.remove()}
                     return false
                 }

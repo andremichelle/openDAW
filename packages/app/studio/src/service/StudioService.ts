@@ -92,6 +92,7 @@ import {Mixdowns} from "@/service/Mixdowns"
 import {ShadertoyState} from "@/ui/shadertoy/ShadertoyState"
 import {CodeEditorState} from "@/ui/code-editor/CodeEditorState"
 import {CompositeOverviewState} from "@/ui/composite-overview/CompositeOverviewState"
+import {LayerUnfolding} from "@/ui/devices/layers/LayerUnfolding"
 import {RoomAwareness} from "@/service/RoomAwareness"
 import {MidiAccessOnLoad} from "@/service/MidiAccessOnLoad"
 import {ArmedCaptures} from "@/service/ArmedCaptures"
@@ -146,6 +147,7 @@ export class StudioService implements ProjectEnv {
         }
     } as const
     readonly menu = populateStudioMenu(this)
+    readonly layerUnfolding = new LayerUnfolding()
     readonly panelLayout = new PanelContents(createPanelFactory(this))
     readonly spotlight = new Spotlight(this)
     readonly samplePlayback: SamplePlayback

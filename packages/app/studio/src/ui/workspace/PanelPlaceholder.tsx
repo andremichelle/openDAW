@@ -28,6 +28,7 @@ export const PanelPlaceholder =
     ({lifecycle, panelContents, orientation, siblings, panelState, roomAwareness}: Construct) => {
         const {icon, name, constrains, minimizable, popoutable} = panelState
         const HeaderSize = 18
+        const MaxGrownSize = "70%"
         const container = <Group/>
         const element: DomElement = <div className={Html.buildClassList(className, orientation)}
                                          data-panel-type={name}/>
@@ -47,8 +48,13 @@ export const PanelPlaceholder =
             } else {
                 element.classList.remove("closed")
                 if (constrains.type === "fixed") {
+                    const size = constrains.fixedSize + HeaderSize
+                    const growth = panelContent.growth.getValue()
                     style.flexGrow = "0"
-                    style[property.minStyle] = style[property.maxStyle] = `${constrains.fixedSize + HeaderSize}px`
+                    style.flexShrink = growth > 0 ? "1" : "0"
+                    style.flexBasis = growth > 0 ? `${size + growth}px` : "0"
+                    style[property.minStyle] = `${size}px`
+                    style[property.maxStyle] = growth > 0 ? `max(${size}px, min(${size + growth}px, ${MaxGrownSize}))` : `${size}px`
                 } else if (constrains.type === "flex") {
                     style.flexGrow = constrains.flex.toString()
                     style[property.minStyle] = `${constrains.minSize}px`
@@ -98,6 +104,7 @@ export const PanelPlaceholder =
                 updateLayout()
             }
         }))
+        lifecycle.own(panelContent.growth.subscribe(updateLayout))
         const presenceDots: HTMLElement = <div className="presence-dots"/>
         const header: HTMLElement = (
             <header>

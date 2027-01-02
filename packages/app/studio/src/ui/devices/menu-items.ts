@@ -72,11 +72,14 @@ export namespace MenuItems {
         ]
     }
 
-    // leaves the cell for its parent, then deletes it
+    const isEdited = ({project}: StudioService, cell: InstrumentCompositeCellBoxAdapter): boolean =>
+        project.userEditingManager.audioUnit.get().mapOr(({box}) => box === cell.box, false)
+
+    // an opened cell is left for its parent first
     export const deleteCell = (service: StudioService, cell: InstrumentCompositeCellBoxAdapter): void => {
         const {editing, api, userEditingManager} = service.project
         editing.modify(() => {
-            userEditingManager.audioUnit.edit(backTargetOfCell(cell))
+            if (isEdited(service, cell)) {userEditingManager.audioUnit.edit(backTargetOfCell(cell))}
             api.deleteCompositeLayer(cell.box)
         })
     }
@@ -100,7 +103,9 @@ export namespace MenuItems {
             parent.addMenuItem(copyAudioUnit(audioUnit, {separatorBefore: true}))
             parent.addMenuItem(MenuItem.default({label: "Duplicate layer", separatorBefore: true, hidden: deviceHost.isPad})
                 .setTriggerProcedure(() => editing.modify(() => {
-                    project.userEditingManager.audioUnit.edit(api.duplicateCompositeLayer(deviceHost.box))
+                    const edited = isEdited(service, deviceHost)
+                    const duplicate = api.duplicateCompositeLayer(deviceHost.box)
+                    if (edited) {project.userEditingManager.audioUnit.edit(duplicate)}
                 })))
             parent.addMenuItem(movePadToUnit(service, deviceHost))
             parent.addMenuItem(MenuItem.default({label: deviceHost.isPad ? "Delete pad" : "Delete layer", separatorBefore: deviceHost.isPad})
