@@ -26,6 +26,8 @@ export namespace CommunityPresetIndex {
         hasTimeline: z.boolean(),
         samples: z.array(z.string()),
         soundfonts: z.array(z.string()),
+        // the bytes of the samples and soundfonts, missing while the community did not measure them
+        downloadSize: z.number().int().nonnegative().optional(),
         odplugs: z.array(z.string()).default([])
     })
 
@@ -48,15 +50,17 @@ export namespace CommunityPresetIndex {
     }
 
     export const toPresetMeta = (entry: Entry, {isInstrument, isAudioEffect, isMidiEffect}: PresetDevices): Option<PresetMeta> => {
-        const {uuid, name, description, created, modified, hasTimeline, tags, author, licence, samples, soundfonts, odplugs, page} = entry
+        const {uuid, name, description, created, modified, hasTimeline, tags, author, licence, samples, soundfonts, odplugs, page, downloadSize = 0} = entry
         if (!UUID.validateString(uuid)) {return Option.None}
         if (!samples.every(UUID.validateString) || !soundfonts.every(UUID.validateString)) {return Option.None}
+        // unknown with a plugin: it is installed at Load only, never by a mere selection
+        const size = odplugs.length > 0 ? 0 : downloadSize
         const common = {
             uuid, name, description, created, modified, hasTimeline, tags,
             // the member's name, linking to their profile on the community (founder, 2026-12-09)
             author: author.displayName, authorUrl: profileOf(page, author.handle), license: Licences[licence],
             download: samples.length + soundfonts.length + odplugs.length > 0
-                ? {samples, soundfonts, plugins: odplugs, size: 0} : undefined
+                ? {samples, soundfonts, plugins: odplugs, size} : undefined
         }
         const device = entry.device ?? ""
         switch (entry.category) {

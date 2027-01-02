@@ -78,6 +78,17 @@ describe("CommunityPresetIndex", () => {
         expect(metas[2]).toMatchObject({category: "audio-unit", instrument: "plugin:acme.synth"})
         expect(metas[3].download).toMatchObject({samples: [], plugins: ["acme.tremolo"]})
     })
+    it("takes the download size, unknown when missing or when a plugin has to be installed", () => {
+        const samples = ["640a9318-9e11-4b34-b791-317fc5a30dab"]
+        const sizes = CommunityPresetIndex.parse({
+            version: 1, presets: [
+                entry({samples, downloadSize: 329724}),
+                entry({samples}),
+                entry({samples, downloadSize: 329724, odplugs: ["acme.tremolo"]})
+            ]
+        }).map(each => CommunityPresetIndex.toPresetMeta(each, Devices).unwrap().download?.size)
+        expect(sizes).toEqual([329724, 0, 0])
+    })
     it("refuses an index of another version", () => {
         expect(() => CommunityPresetIndex.parse({version: 2, presets: []})).toThrow()
     })
